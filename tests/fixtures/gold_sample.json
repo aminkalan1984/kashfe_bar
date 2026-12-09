@@ -1,0 +1,124 @@
+{
+ "batch_id": "b1",
+ "blind": true,
+ "tool_version": "label-0.1",
+ "labeler": "نمونه",
+ "exported_at": "2026-12-08T10:00:00Z",
+ "labels": [
+  {
+   "doc_id": "tg_channels:اعلام بار بین المللی (نمونه):1",
+   "source_id": "tg_channels",
+   "tier": "D",
+   "kind": "post",
+   "published_at": "2026-12-07T09:10:00",
+   "text": "نیازمند حمل 500 تن گرانول پلی اتیلن از بندرعباس به مرسین، حمل دریایی FOB. کد تعرفه 390120. شرکت پتروپارس نوین (سهامی خاص) شناسه ملی 14005678912 تماس 09123456789",
+   "status": "done",
+   "class": "DEMAND_SHIPPER",
+   "international": true,
+   "fields": {
+    "origin": "bandar_abbas",
+    "destination": "mersin",
+    "commodity": "polyethylene",
+    "quantity_t": "500",
+    "mode": "sea",
+    "incoterm": "FOB",
+    "hs_code": "390120",
+    "issuer_name": "شرکت پتروپارس نوین (سهامی خاص)",
+    "national_id": "14005678912",
+    "phones": "09123456789"
+   },
+   "notes": "",
+   "labeler": "نمونه",
+   "seconds": 60
+  },
+  {
+   "doc_id": "tg_channels:اعلام بار بین المللی (نمونه):5",
+   "source_id": "tg_channels",
+   "tier": "D",
+   "kind": "post",
+   "published_at": "2026-12-07T14:00:00",
+   "text": "نیاز به حمل 20 تن برنج از تهران به مشهد. 09195556677",
+   "status": "done",
+   "class": "DEMAND_SHIPPER",
+   "international": false,
+   "fields": {
+    "origin": "tehran",
+    "destination": "mashhad",
+    "commodity": "rice",
+    "quantity_t": "20",
+    "phones": "09195556677"
+   },
+   "notes": "داخلی",
+   "labeler": "نمونه",
+   "seconds": 60
+  },
+  {
+   "doc_id": "tg_channels:اعلام بار بین المللی (نمونه):4",
+   "source_id": "tg_channels",
+   "tier": "D",
+   "kind": "post",
+   "published_at": "2026-12-07T13:30:00",
+   "text": "بار داریم 24 تن کاشی از تبریز به اربیل، تریلی کفی. فوری فوری. واریز پیش پرداخت الزامی تماس 09012223344",
+   "status": "done",
+   "class": "DEMAND_BROKER",
+   "international": true,
+   "fields": {
+    "origin": "tabriz",
+    "destination": "erbil",
+    "commodity": "tiles",
+    "quantity_t": "24",
+    "mode": "road",
+    "phones": "09012223344"
+   },
+   "notes": "صاحب بار معلوم نیست؛ درخواست پیشپرداخت",
+   "labeler": "نمونه",
+   "seconds": 60
+  },
+  {
+   "doc_id": "company_tenders:tender_freight.txt",
+   "source_id": "company_tenders",
+   "tier": "A",
+   "kind": "tender",
+   "published_at": null,
+   "text": "آگهی مناقصه عمومی یک مرحله ای\nشرکت نمونه پتروشیمی جنوب (سهامی عام) در نظر دارد حمل دریایی 200 کانتینر 20 فوت اوره صادراتی از بندر امام خمینی به مقصد ناواشوا را از طریق مناقصه عمومی به پیمانکار واجد شرایط واگذار نماید.\nشماره مناقصه: پ-1405-048\nشماره فراخوان در سامانه ستاد 2004091645000157\nمهلت ارسال پیشنهاد: 1405/09/30\nتلفن 021-88776655",
+   "status": "done",
+   "class": "DEMAND_SHIPPER",
+   "international": true,
+   "fields": {
+    "origin": "imam_khomeini",
+    "destination": "nhava_sheva",
+    "commodity": "urea",
+    "containers": "200x20",
+    "mode": "sea",
+    "issuer_name": "شرکت نمونه پتروشیمی جنوب (سهامی عام)",
+    "tender_no": "پ-۱۴۰۵-۰۴۸",
+    "setad_no": "2004091645000157",
+    "deadline": "۱۴۰۵/۰۹/۳۰",
+    "phones": "021-88776655"
+   },
+   "notes": "",
+   "labeler": "نمونه",
+   "seconds": 60
+  },
+  {
+   "doc_id": "tg_channels:اعلام بار بین المللی (نمونه):3",
+   "source_id": "tg_channels",
+   "tier": "D",
+   "kind": "post",
+   "published_at": "2026-12-07T12:00:00",
+   "text": "کامیون یخچالی آماده بارگیری از تهران به اربیل، پذیرش بار با بهترین نرخ. 09351112233",
+   "status": "done",
+   "class": "SUPPLY_OR_OTHER",
+   "international": true,
+   "fields": {
+    "origin": "tehran",
+    "destination": "erbil",
+    "mode": "road",
+    "phones": "09351112233"
+   },
+   "notes": "عرضه کامیون",
+   "labeler": "نمونه",
+   "seconds": 60
+  }
+ ]
+}

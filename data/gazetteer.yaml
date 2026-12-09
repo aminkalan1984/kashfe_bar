@@ -1,0 +1,128 @@
+# gazetteer.yaml — مکانها و کالاها برای استخراج قاعدهمحور
+# locode فقط وقتی آمده که مطمئن بودهایم؛ بقیه را پس از بازبینی تکمیل کنید.
+# type: port | border | city | country | region
+# names: همه شکلهای نوشتاری (فارسی، انگلیسی، فینگلیش)؛ تطبیق پس از نرمالسازی انجام میشود.
+
+locations:
+  # ---- بنادر ایران
+  - {id: bandar_abbas, names: [بندرعباس, بندر عباس, شهید رجایی, bandar abbas, shahid rajaee], type: port, country: IR, locode: IRBND, modes: [sea]}
+  - {id: imam_khomeini, names: [بندر امام خمینی, بندر امام, bandar imam khomeini], type: port, country: IR, locode: IRBKM, modes: [sea]}
+  - {id: bushehr, names: [بوشهر, bushehr], type: port, country: IR, locode: IRBUZ, modes: [sea]}
+  - {id: chabahar, names: [چابهار, chabahar], type: port, country: IR, locode: IRZBR, modes: [sea]}
+  - {id: assaluyeh, names: [عسلویه, assaluyeh], type: port, country: IR, modes: [sea]}
+  - {id: mahshahr, names: [ماهشهر, بندر ماهشهر], type: port, country: IR, modes: [sea]}
+  - {id: anzali, names: [انزلی, بندر انزلی, anzali], type: port, country: IR, modes: [sea]}
+  - {id: amirabad, names: [امیرآباد, بندر امیرآباد, amirabad], type: port, country: IR, modes: [sea]}
+  - {id: astara_port, names: [آستارا], type: border, country: IR, neighbor: AZ, modes: [road, rail, sea]}
+  # ---- مرزهای زمینی و ریلی
+  - {id: bazargan, names: [بازرگان, bazargan], type: border, country: IR, neighbor: TR, modes: [road]}
+  - {id: serow, names: [سرو], type: border, country: IR, neighbor: TR, modes: [road]}
+  - {id: razi, names: [رازی, ایستگاه رازی], type: border, country: IR, neighbor: TR, modes: [rail]}
+  - {id: mehran, names: [مهران, mehran], type: border, country: IR, neighbor: IQ, modes: [road]}
+  - {id: shalamcheh, names: [شلمچه], type: border, country: IR, neighbor: IQ, modes: [road]}
+  - {id: parviz_khan, names: [پرویزخان, پرویز خان], type: border, country: IR, neighbor: IQ, modes: [road]}
+  - {id: bashmaq, names: [باشماق], type: border, country: IR, neighbor: IQ, modes: [road]}
+  - {id: tamarchin, names: [تمرچین], type: border, country: IR, neighbor: IQ, modes: [road]}
+  - {id: dogharoun, names: [دوغارون], type: border, country: IR, neighbor: AF, modes: [road]}
+  - {id: milak, names: [میلک], type: border, country: IR, neighbor: AF, modes: [road]}
+  - {id: sarakhs, names: [سرخس, sarakhs], type: border, country: IR, neighbor: TM, modes: [road, rail]}
+  - {id: incheh_borun, names: [اینچه برون, incheh borun], type: border, country: IR, neighbor: TM, modes: [rail]}
+  - {id: lotfabad, names: [لطف آباد], type: border, country: IR, neighbor: TM, modes: [road]}
+  - {id: bajgiran, names: [باجگیران], type: border, country: IR, neighbor: TM, modes: [road]}
+  - {id: jolfa, names: [جلفا], type: border, country: IR, neighbor: AZ, modes: [road, rail]}
+  - {id: norduz, names: [نوردوز], type: border, country: IR, neighbor: AM, modes: [road]}
+  - {id: mirjaveh, names: [میرجاوه], type: border, country: IR, neighbor: PK, modes: [road, rail]}
+  - {id: rimdan, names: [ریمدان], type: border, country: IR, neighbor: PK, modes: [road]}
+  # ---- شهرهای ایران (مبدأ یا مقصد داخلی)
+  - {id: tehran, names: [تهران, tehran], type: city, country: IR}
+  - {id: isfahan, names: [اصفهان, isfahan], type: city, country: IR}
+  - {id: tabriz, names: [تبریز, tabriz], type: city, country: IR}
+  - {id: mashhad, names: [مشهد, mashhad], type: city, country: IR}
+  - {id: shiraz, names: [شیراز], type: city, country: IR}
+  - {id: ahvaz, names: [اهواز], type: city, country: IR}
+  - {id: arak, names: [اراک], type: city, country: IR}
+  - {id: saveh, names: [ساوه], type: city, country: IR}
+  - {id: qazvin, names: [قزوین], type: city, country: IR}
+  - {id: yazd, names: [یزد], type: city, country: IR}
+  - {id: kerman, names: [کرمان], type: city, country: IR}
+  - {id: urmia, names: [ارومیه], type: city, country: IR}
+  - {id: sirjan, names: [سیرجان], type: city, country: IR}
+  # ---- بنادر و شهرهای خارجی
+  - {id: mersin, names: [مرسین, mersin], type: port, country: TR, locode: TRMER, modes: [sea]}
+  - {id: istanbul, names: [استانبول, istanbul], type: city, country: TR}
+  - {id: jebel_ali, names: [جبل علی, jebel ali], type: port, country: AE, locode: AEJEA, modes: [sea]}
+  - {id: dubai, names: [دبی, dubai], type: city, country: AE}
+  - {id: shanghai, names: [شانگهای, shanghai], type: port, country: CN, locode: CNSHA, modes: [sea]}
+  - {id: xian, names: [شیان, xian, xi'an], type: city, country: CN}
+  - {id: nhava_sheva, names: [ناواشوا, nhava sheva], type: port, country: IN, locode: INNSA, modes: [sea]}
+  - {id: umm_qasr, names: [ام قصر, umm qasr], type: port, country: IQ, locode: IQUQR, modes: [sea]}
+  - {id: basra, names: [بصره, basra], type: city, country: IQ}
+  - {id: baghdad, names: [بغداد, baghdad], type: city, country: IQ}
+  - {id: erbil, names: [اربیل, erbil], type: city, country: IQ}
+  - {id: sulaymaniyah, names: [سلیمانیه], type: city, country: IQ}
+  - {id: kabul, names: [کابل, kabul], type: city, country: AF}
+  - {id: herat, names: [هرات, herat], type: city, country: AF}
+  - {id: astrakhan, names: [آستراخان, astrakhan], type: port, country: RU, modes: [sea]}
+  - {id: moscow, names: [مسکو, moscow], type: city, country: RU}
+  - {id: tashkent, names: [تاشکند], type: city, country: UZ}
+  - {id: almaty, names: [آلماتی], type: city, country: KZ}
+  - {id: ashgabat, names: [عشق آباد], type: city, country: TM}
+  - {id: baku, names: [باکو, baku], type: city, country: AZ}
+  - {id: yerevan, names: [ایروان], type: city, country: AM}
+  - {id: karachi, names: [کراچی, karachi], type: port, country: PK, modes: [sea]}
+  # ---- کشورها
+  - {id: c_iraq, names: [عراق, iraq], type: country, country: IQ}
+  - {id: c_afghanistan, names: [افغانستان, afghanistan], type: country, country: AF}
+  - {id: c_turkey, names: [ترکیه, turkey, türkiye], type: country, country: TR}
+  - {id: c_uae, names: [امارات, uae], type: country, country: AE}
+  - {id: c_china, names: [چین, china], type: country, country: CN}
+  - {id: c_russia, names: [روسیه, russia], type: country, country: RU}
+  - {id: c_india, names: [هند, هندوستان, india], type: country, country: IN}
+  - {id: c_pakistan, names: [پاکستان, pakistan], type: country, country: PK}
+  - {id: c_armenia, names: [ارمنستان, armenia], type: country, country: AM}
+  - {id: c_azerbaijan, names: [آذربایجان, جمهوری آذربایجان, azerbaijan], type: country, country: AZ}
+  - {id: c_turkmenistan, names: [ترکمنستان, turkmenistan], type: country, country: TM}
+  - {id: c_kazakhstan, names: [قزاقستان, kazakhstan], type: country, country: KZ}
+  - {id: c_uzbekistan, names: [ازبکستان, uzbekistan], type: country, country: UZ}
+  - {id: c_tajikistan, names: [تاجیکستان], type: country, country: TJ}
+  - {id: c_kyrgyzstan, names: [قرقیزستان], type: country, country: KG}
+  - {id: c_georgia, names: [گرجستان, georgia], type: country, country: GE}
+  - {id: c_oman, names: [عمان, oman], type: country, country: OM}
+  - {id: c_qatar, names: [قطر, qatar], type: country, country: QA}
+  - {id: c_syria, names: [سوریه], type: country, country: SY}
+  - {id: c_belarus, names: [بلاروس], type: country, country: BY}
+  - {id: c_europe, names: [اروپا, europe], type: region, country: EU}
+
+# hs4 فقط وقتی آمده که فصل تعرفه روشن است؛ برای تطبیق با کد HS آگهی استفاده میشود.
+commodities:
+  - {id: polyethylene, names: [پلی اتیلن, polyethylene], hs4: "3901"}
+  - {id: polypropylene, names: [پلی پروپیلن, polypropylene], hs4: "3902"}
+  - {id: pvc, names: [پی وی سی, pvc], hs4: "3904"}
+  - {id: methanol, names: [متانول, methanol], hs4: "2905"}
+  - {id: urea, names: [اوره, urea], hs4: "3102"}
+  - {id: ammonia, names: [آمونیاک, ammonia], hs4: "2814"}
+  - {id: bitumen, names: [قیر, bitumen], hs4: "2713"}
+  - {id: sulfur, names: [گوگرد, sulfur, sulphur], hs4: "2503"}
+  - {id: rebar, names: [میلگرد, rebar], hs4: "7214"}
+  - {id: billet, names: [شمش فولاد, بیلت, billet], hs4: "7207"}
+  - {id: hot_sheet, names: [ورق گرم, hot rolled], hs4: "7208"}
+  - {id: iron_ore, names: [سنگ آهن, کنسانتره آهن, iron ore], hs4: "2601"}
+  - {id: copper_conc, names: [کنسانتره مس], hs4: "2603"}
+  - {id: copper_cathode, names: [کاتد مس], hs4: "7403"}
+  - {id: cement, names: [سیمان, کلینکر, cement, clinker], hs4: "2523"}
+  - {id: pistachio, names: [پسته, pistachio], hs4: "0802"}
+  - {id: dates, names: [خرما], hs4: "0804"}
+  - {id: saffron, names: [زعفران, saffron], hs4: "0910"}
+  - {id: raisin, names: [کشمش], hs4: "0806"}
+  - {id: wheat, names: [گندم, wheat], hs4: "1001"}
+  - {id: corn, names: [ذرت, corn, maize], hs4: "1005"}
+  - {id: barley, names: [جو دامی], hs4: "1003"}
+  - {id: rice, names: [برنج, rice], hs4: "1006"}
+  - {id: soybean, names: [سویا, دانه سویا, soybean], hs4: "1201"}
+  - {id: auto_parts, names: [قطعات خودرو, قطعه یدکی خودرو], hs4: "8708"}
+  - {id: medicine, names: [دارو, medicine], hs4: "3004"}
+  - {id: fertilizer, names: [کود شیمیایی, کود], hs4: "31"}
+  - {id: tiles, names: [کاشی, سرامیک], hs4: "6907"}
+  - {id: fruit_veg, names: [میوه, صیفی جات, سیب زمینی, پیاز, گوجه]}
+  - {id: machinery, names: [ماشین آلات, تجهیزات صنعتی, خط تولید]}
+  - {id: general, names: [بار عمومی, کالای عمومی, general cargo]}

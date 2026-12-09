@@ -1,0 +1,34 @@
+{
+ "Total": 3,
+ "Page": 1,
+ "Letters": [
+  {
+   "TracingNo": 9000001,
+   "Symbol": "فولاد",
+   "CompanyName": "فولاد نمونه",
+   "Title": "گزارش فعالیت ماهانه دوره 1 ماهه منتهی به 1405/08/30",
+   "LetterCode": "ن-30",
+   "PublishDateTime": "1405/09/10 12:00:00",
+   "Url": "/Reports/Monthly.aspx?id=1",
+   "ExcelUrl": "/x.xlsx"
+  },
+  {
+   "TracingNo": 9000002,
+   "Symbol": "شپترو",
+   "CompanyName": "پتروشیمی نمونه",
+   "Title": "تصمیم هیئت مدیره در خصوص افزایش سرمایه برای طرح توسعه",
+   "LetterCode": "ن-56",
+   "PublishDateTime": "1405/09/12 09:30:00",
+   "Url": "/Reports/Decision.aspx?id=2"
+  },
+  {
+   "TracingNo": 9000003,
+   "Symbol": "شپترو",
+   "CompanyName": "پتروشیمی نمونه",
+   "Title": "افشای اطلاعات بااهمیت - انعقاد قرارداد خرید تجهیزات",
+   "LetterCode": "ن-58",
+   "PublishDateTime": "1405/09/15 10:00:00",
+   "Url": "/Reports/Decision.aspx?id=3"
+  }
+ ]
+}

@@ -1,0 +1,308 @@
+{
+ "n_docs": 5,
+ "n_skipped": 0,
+ "fields": {
+  "origin": {
+   "tp": 5,
+   "fp": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "support": 5,
+   "f1_ci": [
+    1.0,
+    1.0
+   ]
+  },
+  "destination": {
+   "tp": 5,
+   "fp": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "support": 5,
+   "f1_ci": [
+    1.0,
+    1.0
+   ]
+  },
+  "commodity": {
+   "tp": 4,
+   "fp": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "support": 4,
+   "f1_ci": [
+    1.0,
+    1.0
+   ]
+  },
+  "quantity_t": {
+   "tp": 3,
+   "fp": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "support": 3,
+   "f1_ci": [
+    1.0,
+    1.0
+   ]
+  },
+  "containers": {
+   "tp": 1,
+   "fp": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "support": 1,
+   "f1_ci": [
+    1.0,
+    1.0
+   ]
+  },
+  "mode": {
+   "tp": 4,
+   "fp": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "support": 4,
+   "f1_ci": [
+    1.0,
+    1.0
+   ]
+  },
+  "incoterm": {
+   "tp": 1,
+   "fp": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "support": 1,
+   "f1_ci": [
+    1.0,
+    1.0
+   ]
+  },
+  "hs_code": {
+   "tp": 1,
+   "fp": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "support": 1,
+   "f1_ci": [
+    1.0,
+    1.0
+   ]
+  },
+  "issuer_name": {
+   "tp": 2,
+   "fp": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "support": 2,
+   "f1_ci": [
+    1.0,
+    1.0
+   ]
+  },
+  "national_id": {
+   "tp": 1,
+   "fp": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "support": 1,
+   "f1_ci": [
+    1.0,
+    1.0
+   ]
+  },
+  "phones": {
+   "tp": 5,
+   "fp": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "support": 5,
+   "f1_ci": [
+    1.0,
+    1.0
+   ]
+  },
+  "setad_no": {
+   "tp": 1,
+   "fp": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "support": 1,
+   "f1_ci": [
+    1.0,
+    1.0
+   ]
+  },
+  "tender_no": {
+   "tp": 1,
+   "fp": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "support": 1,
+   "f1_ci": [
+    1.0,
+    1.0
+   ]
+  },
+  "deadline": {
+   "tp": 1,
+   "fp": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "support": 1,
+   "f1_ci": [
+    1.0,
+    1.0
+   ]
+  },
+  "ready_date": {
+   "tp": 0,
+   "fp": 0,
+   "fn": 0,
+   "precision": null,
+   "recall": null,
+   "f1": null,
+   "support": 0,
+   "f1_ci": [
+    null,
+    null
+   ]
+  }
+ },
+ "key_micro": {
+  "tp": 26,
+  "fp": 0,
+  "fn": 0,
+  "precision": 1.0,
+  "recall": 1.0,
+  "f1": 1.0,
+  "support": 26,
+  "f1_ci": [
+   1.0,
+   1.0
+  ]
+ },
+ "classes": {
+  "confusion": {
+   "DEMAND_SHIPPER": {
+    "DEMAND_SHIPPER": 3,
+    "DEMAND_BROKER": 0,
+    "SUPPLY_OR_OTHER": 0
+   },
+   "DEMAND_BROKER": {
+    "DEMAND_SHIPPER": 1,
+    "DEMAND_BROKER": 0,
+    "SUPPLY_OR_OTHER": 0
+   },
+   "SUPPLY_OR_OTHER": {
+    "DEMAND_SHIPPER": 0,
+    "DEMAND_BROKER": 0,
+    "SUPPLY_OR_OTHER": 1
+   }
+  },
+  "per_class": {
+   "DEMAND_SHIPPER": {
+    "tp": 3,
+    "fp": 1,
+    "fn": 0,
+    "precision": 0.75,
+    "recall": 1.0,
+    "f1": 0.8571428571428571,
+    "support": 3
+   },
+   "DEMAND_BROKER": {
+    "tp": 0,
+    "fp": 0,
+    "fn": 1,
+    "precision": null,
+    "recall": 0.0,
+    "f1": 0.0,
+    "support": 1
+   },
+   "SUPPLY_OR_OTHER": {
+    "tp": 1,
+    "fp": 0,
+    "fn": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "support": 1
+   }
+  },
+  "macro_f1": 0.6190476190476191,
+  "accuracy": 0.8,
+  "n": 5,
+  "macro_f1_ci": [
+   0.2857142857142857,
+   1.0
+  ]
+ },
+ "international": {
+  "tp": 4,
+  "fp": 0,
+  "fn": 0,
+  "precision": 1.0,
+  "recall": 1.0,
+  "f1": 1.0,
+  "support": 4,
+  "accuracy": 1.0
+ },
+ "by_kind": {
+  "post": {
+   "n": 4,
+   "key_micro_f1": 1.0,
+   "class_accuracy": 0.75
+  },
+  "tender": {
+   "n": 1,
+   "key_micro_f1": 1.0,
+   "class_accuracy": 1.0
+  }
+ },
+ "gazetteer_gaps": {},
+ "acceptance": {
+  "F1 origin ≥ 0.85": true,
+  "F1 destination ≥ 0.85": true,
+  "F1 commodity ≥ 0.85": true,
+  "F1 quantity_t ≥ 0.85": true,
+  "F1 mode ≥ 0.85": true,
+  "F1 phones ≥ 0.85": true,
+  "macro-F1 دستهها ≥ 0.85": false,
+  "recall تقاضای صاحب بار ≥ 0.9": true
+ },
+ "labelers": [
+  "نمونه"
+ ],
+ "error_count": 1,
+ "rules_fingerprint": "56c74b92fc9b",
+ "evaluated_at": "2026-12-08T09:47:23+00:00"
+}

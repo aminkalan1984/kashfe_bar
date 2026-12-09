@@ -1,0 +1,149 @@
+# config.yaml — پیکربندی سامانه کشف بار هوشمند (فاز ۱)
+# همه عددها نقطه شروع هستند و باید با بازخورد واقعی تنظیم شوند (فاز ۳: یادگیری وزنها).
+
+paths:
+  db: data/freight.db
+  raw_dir: data/raw          # بایگانی خام تغییرناپذیر (نام فایل = SHA-256)
+  gazetteer: data/gazetteer.yaml
+  report: out/report.html
+
+fetch:
+  contact: ops@example.com   # در User-Agent قرار میگیرد؛ ایمیل واقعی بگذارید
+  min_delay_s: 3             # حداقل فاصله دو درخواست به یک میزبان
+  timeout_s: 25
+  retries: 3
+  pause_on_429_s: 3600       # کدال پس از ۴۲۹ تا یک ساعت IP را مسدود میکند
+  respect_robots: true
+  proxy: null                # برای گره داخلی: پراکسی یا خروجی ایرانی
+
+# α و β اولیه از رده منبع: A=9/1، B=7/3، C=5/5، D=2/8
+sources:
+  - {id: setad_manual, name: "سامانه ستاد (ورود دستی یا فایل)", tier: A, adapter: text_doc, alpha0: 9, beta0: 1}
+  - {id: company_tenders, name: "پورتال مناقصه شرکتها (فایل یا PDF)", tier: A, adapter: text_doc, alpha0: 9, beta0: 1}
+  - id: codal
+    name: کدال
+    tier: A
+    adapter: codal_search
+    alpha0: 9
+    beta0: 1
+    online: true
+    # UNVERIFIED: نقطه جستجو و پارامترها را با ابزار ممیزی تأیید کنید
+    api_url: https://search.codal.ir/api/search/v2/q
+    site_url: https://www.codal.ir
+    letter_types: [58]       # ۵۸ = گزارش فعالیت ماهانه در فیلتر جستجوی سایت
+    pages: 2
+    params: {search: "true"}
+  - {id: ime, name: "بورس کالا (خروجی CSV معاملات و عرضه)", tier: A, adapter: ime_csv, alpha0: 9, beta0: 1}
+  - id: parsnamad
+    name: پارسنماد (تجمیعکننده مناقصه)
+    tier: C
+    adapter: table_rows
+    alpha0: 5
+    beta0: 5
+    online: true
+    urls: [https://www.parsnamaddata.com/tender.html]
+  - {id: b2b_posts, name: "بازارهای B2B و آگهی بار (CSV)", tier: C, adapter: csv_posts, alpha0: 5, beta0: 5}
+  - {id: tg_channels, name: "کانالهای اعلام بار (خروجی تلگرام)", tier: D, adapter: telegram_export, alpha0: 2, beta0: 8}
+  - {id: news, name: "اخبار رسمی و اقتصادی (CSV)", tier: B, adapter: csv_posts, alpha0: 7, beta0: 3, item_kind: news}
+
+dedup:
+  simhash_max_hamming: 3
+  merge_threshold: 0.85
+  candidate_threshold: 0.60
+  window_days: 30
+
+scoring:
+  weights_version: manual-1
+  weights: {w0: -1.0, w1: 1.0, w2: 2.0, w3: 0.8, w4: 1.0, w5: 1.0, w6: 1.5}
+  half_life_days: {road: 2.5, rail: 5, sea: 10, air: 1.5, multimodal: 7, default: 3}
+  routing:
+    direct: 0.8
+    review_low: 0.4
+    review_min_value: 0.5
+    random_sample_pct: 5
+    never_direct_tiers: [D]   # فرصتی که فقط شواهد پیامرسان دارد، بدون تأیید تماس نمایش مستقیم ندارد
+
+value:
+  volume_cap_tons: 1000      # حجم بیشتر از این، ارزش حجمی ۱ میگیرد
+  tons_per_container: 20
+  unknown_volume: 0.5
+  route_margin: {default: 0.7}        # مثال: {"IR-IQ": 0.9, "CN-IR": 0.8}
+  capability_fit: {default: 1.0}      # مثال: {air: 0.3} اگر شرکت حمل هوایی ندارد
+
+verification:
+  nid_checksum: false        # پیش از روشن کردن، الگوریتم را با شناسههای ملی معتبر بیازمایید
+  new_contact_days: 30
+  min_history_days: 60       # پرچم «شماره تازه» فقط پس از ۶۰ روز کار سامانه فعال میشود
+  sanctions_jaccard: 0.8
+  restricted_destinations: []
+
+propensity:
+  event_weights:
+    freight_tender: 1.2
+    foreign_procurement: 0.6
+    epc_tender: 0.5
+    export_sale_tender: 0.8
+    capital_increase: 0.4
+    material_contract: 0.5
+    commissioning: 0.5
+    export_news: 0.4
+    monthly_activity: 0.15
+    ime_export_supply: 0.7
+    ime_export_trade: 0.9
+    production_halt: -0.5
+    codal_export_volume: 0.2         # صادرات ماه جاری (تحقق)
+    codal_export_rising: 0.6         # صادرات بیش از ۱٫۲۵ برابر میانگین ۳ ماه قبل
+    codal_inventory_build: 0.5       # انباشت موجودی در شرکت صادرکننده
+    codal_rawmat_import: 0.3         # خرید مواد اولیه وارداتی
+    codal_rawmat_import_rising: 0.5
+    codal_export_drop: -0.3
+  tau_days: {"0": 30, "1": 240, "2": 150, "3": 45, "4": 60}
+
+# گزارش فعالیت ماهانه کدال (خواندن فایل Excel)
+codal_monthly:
+  mapping_file: data/codal_monthly.yaml   # کلیدواژههای ستونها؛ با codal-inspect روی فایل واقعی تنظیم کنید
+  history_months: 3
+  rise_ratio: 1.25
+  drop_ratio: 0.6
+  min_export_t: 500
+  inventory_share: 0.15                   # (تولید − فروش) ≥ ۱۵٪ تولید
+
+# مجموعه طلایی: تقسیم ثابت به اصلاح (tune) و آزمون نهایی (holdout)
+labeling:
+  holdout_share: 0.2
+  split_salt: freight-gold-v1   # تغییر آن همه اسناد را دوباره تقسیم میکند؛ بعد از شروع کار تغییر ندهید
+
+# استخراج با مدل زبانی (خاموش). هر سرور سازگار با OpenAI: vLLM، llama.cpp server، Ollama (/v1) یا API میزبانیشده.
+llm:
+  enabled: false
+  base_url: http://localhost:8000/v1
+  model: your-model-name
+  api_key_env: LLM_API_KEY        # نام متغیر محیطی کلید؛ کلید را در فایل ننویسید
+  json_mode: true                 # اگر سرور response_format را نمیشناسد، false کنید
+  timeout_s: 60
+  max_chars: 4000
+  classify_below_confidence: 0.7  # دسته مدل فقط وقتی استفاده میشود که اطمینان قواعد کمتر از این باشد
+  cache: data/llm_cache.db
+
+# رژیمهای عملیاتی ۲۰۲۶ (از گزارش تحقیق؛ تاریخها باید با منابع اولیه تطبیق شوند)
+# value_multiplier: ضریب ارزش هر روش حمل در آن رژیم؛ پیشفرض ۱ (بدون تغییر). تصمیم تجاری شماست.
+regimes:
+  - {name: "عادی", from: 2025-01-01}
+  - {name: "جنگ و بسته شدن تنگه هرمز", from: 2026-02-28, note: "خروج خطوط کانتینری از خلیج فارس"}
+  - {name: "آتشبس", from: 2026-04-08}
+  - {name: "محاصره دریایی آمریکا", from: 2026-04-13, note: "انتقال بار به ریل و جاده"}
+  - {name: "آتشبس پس از رفع محاصره", from: 2026-06-18}
+  - {name: "محاصره دوباره", from: 2026-07-14}
+  - {name: "محاصره و محدودیت دوباره تنگه", from: 2026-12-01, note: "عبور چند کشتی در روز"}
+
+# ------------------------------------------------------------------ جمع‌آوری کانال‌های تلگرام
+# بیشتر تنظیمات از رابط کاربری (بخش «تنظیمات») تغییر می‌کند و در پایگاه داده ذخیره می‌شود؛
+# مقادیر defaults فقط در اولین اجرا به کار می‌روند.
+telegram:
+  channel_list: data/channels.xlsx   # فهرست پیش‌فرض کانال‌ها؛ در اولین اجرا وارد می‌شود
+  export_dir: out/excel
+  defaults:
+    method: auto                     # auto | web | api
+    delay_s: 2.0
+    jitter_s: 1.0
+    auto_update_min: 0

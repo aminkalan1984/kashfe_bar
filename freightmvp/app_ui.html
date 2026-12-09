@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<style>
+:root{--navy:#1F3A5F;--navy2:#2A4C7A;--orange:#E07A1F;--bg:#F3F6FA;--card:#fff;--line:#DDE4EC;--muted:#5B6B7B;--ok:#2E7D32;--bad:#C62828;--warn:#B26A00;--soft:#EAF0F7}
+*{box-sizing:border-box}
+body{margin:0;font-family:Vazirmatn,"Segoe UI",Tahoma,sans-serif;background:var(--bg);color:#1B2733;font-size:14px}
+a{color:#1565C0}
+.layout{display:flex;min-height:100vh}
+aside{width:220px;background:var(--navy);color:#fff;flex-shrink:0;display:flex;flex-direction:column}
+aside .brand{padding:18px 16px;border-bottom:1px solid rgba(255,255,255,.12)}
+aside .brand b{display:block;font-size:17px}aside .brand span{font-size:11px;opacity:.7}
+aside nav a{display:flex;gap:10px;align-items:center;padding:11px 16px;color:#DCE6F2;text-decoration:none;border-right:4px solid transparent;cursor:pointer}
+aside nav a:hover{background:rgba(255,255,255,.06)}aside nav a.on{background:rgba(255,255,255,.1);border-right-color:var(--orange);color:#fff;font-weight:bold}
+aside .foot{margin-top:auto;padding:12px 16px;font-size:11px;opacity:.65;line-height:1.8}
+main{flex:1;min-width:0}
+header.top{background:#fff;border-bottom:1px solid var(--line);padding:10px 22px;display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:5}
+header.top h1{font-size:17px;margin:0;color:var(--navy)}
+.pill{padding:4px 12px;border-radius:14px;font-size:12px;background:var(--soft);color:var(--navy)}
+.pill.run{background:#FFF1E3;color:#9A4E00}.pill.run:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--orange);margin-left:6px;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.2}}
+.sp{flex:1}
+section.page{display:none;padding:20px 22px;max-width:1400px}section.page.on{display:block}
+h2{font-size:16px;margin:0 0 12px;color:var(--navy)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-bottom:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px}
+.kpi .v{font-size:24px;font-weight:bold;color:var(--navy)}.kpi .l{font-size:12px;color:var(--muted);margin-top:2px}
+.kpi.o .v{color:var(--orange)}
+.grid2{display:grid;grid-template-columns:3fr 2fr;gap:14px}
+@media(max-width:1000px){.grid2{grid-template-columns:1fr}aside{width:64px}aside .brand span,aside nav a span,aside .foot{display:none}}
+.box{background:#fff;border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:14px}
+.box h3{margin:0 0 10px;font-size:14px;color:var(--navy)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:var(--soft);color:var(--navy);text-align:right;padding:7px 8px;font-weight:bold;position:sticky;top:0;white-space:nowrap}
+td{padding:6px 8px;border-bottom:1px solid #EEF2F6;vertical-align:top}
+tr:hover td{background:#FAFCFE}
+.tbl{max-height:62vh;overflow:auto;border:1px solid var(--line);border-radius:6px}
+.mono{font-family:Consolas,monospace;direction:ltr;unicode-bidi:embed;font-size:12px}
+.muted{color:var(--muted);font-size:12px}
+.badge{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11px;white-space:nowrap;background:#ECEFF1;color:#37474F}
+.b-ok{background:#E8F5E9;color:var(--ok)}.b-bad{background:#FFEBEE;color:var(--bad)}.b-warn{background:#FFF3E0;color:var(--warn)}
+.b-run{background:#FFF1E3;color:#9A4E00}.b-new{background:#E3F2FD;color:#1565C0}.b-fr{background:#FDE3C8;color:#8A4300}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+input,select,textarea{font-family:inherit;font-size:13px;padding:7px 9px;border:1px solid #C9D3DF;border-radius:5px;background:#fff}
+input[type=checkbox]{padding:0;width:15px;height:15px;vertical-align:middle}
+button{font-family:inherit;font-size:13px;padding:7px 13px;border-radius:5px;border:1px solid #C9D3DF;background:#fff;cursor:pointer;white-space:nowrap}
+button:hover{border-color:var(--navy2)}button:disabled{opacity:.45;cursor:not-allowed}
+.btn-p{background:var(--navy);color:#fff;border-color:var(--navy)}.btn-p:hover{background:var(--navy2)}
+.btn-o{background:var(--orange);color:#fff;border-color:var(--orange)}.btn-d{color:var(--bad);border-color:#E8B4B4}
+.btn-s{padding:3px 8px;font-size:12px}
+.progress{height:12px;background:#E6EBF1;border-radius:6px;overflow:hidden}.progress div{height:100%;background:linear-gradient(90deg,var(--orange),#F2A65A);transition:width .4s}
+.log{background:#0F1E30;color:#D7E3F1;font-family:Consolas,monospace;font-size:12px;height:340px;overflow:auto;padding:10px;border-radius:6px;direction:rtl;white-space:pre-wrap}
+.log .t{color:#7FA3C9;margin-left:8px}
+.post{background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:10px}
+.post .h{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--muted);margin-bottom:6px}
+.post .tx{white-space:pre-wrap;line-height:1.95;font-size:14px;word-break:break-word}
+.post .f{margin-top:8px;font-size:12px;background:#FFF7EE;border-radius:5px;padding:5px 8px}
+.form{display:grid;grid-template-columns:240px 1fr;gap:10px 14px;align-items:center;max-width:900px}
+.form label{color:#33475B}.form .hint{grid-column:2;font-size:11px;color:var(--muted);margin-top:-6px}
+.chart{width:100%;height:220px}
+.empty{padding:26px;text-align:center;color:var(--muted)}
+.toast{position:fixed;bottom:18px;left:18px;background:#263238;color:#fff;padding:10px 16px;border-radius:6px;z-index:50;max-width:480px;box-shadow:0 4px 14px rgba(0,0,0,.25);opacity:0;transition:opacity .25s;pointer-events:none}
+.toast.on{opacity:1}.toast.err{background:var(--bad)}
+.modal{position:fixed;inset:0;background:rgba(15,30,48,.45);display:none;align-items:center;justify-content:center;z-index:40}
+.modal.on{display:flex}.modal .in{background:#fff;border-radius:10px;padding:18px 20px;width:520px;max-width:94vw}
+.note{background:#FFF8E1;border-right:4px solid #F9A825;padding:8px 12px;border-radius:4px;font-size:12px;line-height:1.9;margin-bottom:12px}
+.pager{display:flex;gap:6px;align-items:center;margin:10px 0}
+</style>
+</head>
+<body>
+<div class="layout">
+<aside>
+  <div class="brand"><b>کشف بار هوشمند</b><span>پایش کانال‌های تلگرام و کشف تقاضای حمل</span></div>
+  <nav id="nav">
+    <a data-p="dash" class="on">📊 <span>داشبورد</span></a>
+    <a data-p="channels">📡 <span>کانال‌ها</span></a>
+    <a data-p="run">⚙️ <span>اجرای استخراج</span></a>
+    <a data-p="posts">🔎 <span>جستجوی پست‌ها</span></a>
+    <a data-p="freight">🚚 <span>آگهی‌های بار</span></a>
+    <a data-p="export">📥 <span>خروجی Excel</span></a>
+    <a data-p="settings">🛠️ <span>تنظیمات</span></a>
+    <a id="reviewLink" target="_blank" rel="noopener">✅ <span>صف بررسی انسانی</span></a>
+  </nav>
+  <div class="foot">نسخه __VERSION__<br>داده‌ها فقط روی همین رایانه ذخیره می‌شوند.</div>
+</aside>
+<main>
+<header class="top"><h1 id="ptitle">داشبورد</h1><span class="sp"></span>
+  <span id="jobPill" class="pill">آماده</span>
+  <button class="btn-o" onclick="startJob('update')">⟳ به‌روزرسانی همه</button>
+</header>
+
+<!-- DASHBOARD -->
+<section class="page on" id="p-dash">
+  <div class="cards" id="kpis"></div>
+  <div class="grid2">
+    <div class="box"><h3>پست‌های روزانه (۳۰ روز اخیر، تقویم تهران)</h3><div id="chart"></div>
+      <div class="muted">ستون آبی: همه پست‌ها · ستون نارنجی: آگهی‌های بار تشخیص‌داده‌شده</div></div>
+    <div class="box"><h3>فعال‌ترین کانال‌ها در ۷ روز اخیر</h3><div id="top7"></div></div>
+  </div>
+  <div class="box"><h3>آخرین اجراها</h3><div id="runs"></div></div>
+</section>
+
+<!-- CHANNELS -->
+<section class="page" id="p-channels">
+  <div class="toolbar">
+    <input id="chq" placeholder="جستجو در نام، یوزرنیم، دسته..." style="width:240px" oninput="renderChannels()">
+    <select id="chsec" onchange="renderChannels()"><option value="">همه بخش‌ها</option></select>
+    <select id="chst" onchange="renderChannels()"><option value="">همه وضعیت‌ها</option></select>
+    <select id="chkind" onchange="renderChannels()"><option value="">همه انواع</option><option value="public">عمومی</option><option value="invite">لینک دعوت</option><option value="bot">ربات</option></select>
+    <label class="muted"><input type="checkbox" id="chen" onchange="renderChannels()"> فقط فعال‌ها</label>
+    <span class="sp"></span><span class="muted" id="chcount"></span>
+  </div>
+  <div class="toolbar">
+    <button class="btn-p" onclick="jobSelected('full')">⬇ استخراج کامل انتخاب‌شده‌ها</button>
+    <button class="btn-o" onclick="jobSelected('update')">⟳ به‌روزرسانی انتخاب‌شده‌ها</button>
+    <button onclick="setEnabled(1)">فعال کردن</button>
+    <button onclick="setEnabled(0)">غیرفعال کردن</button>
+    <button onclick="exportSelected()">📥 Excel انتخاب‌شده‌ها</button>
+    <button class="btn-d" onclick="resetSelected()">پاک‌کردن پست‌ها و شروع از نو</button>
+    <button class="btn-d" onclick="deleteSelected()">حذف از فهرست</button>
+    <span class="sp"></span>
+    <button onclick="openModal('addModal')">＋ افزودن کانال</button>
+    <button onclick="document.getElementById('impFile').click()">📄 ورود فهرست از Excel / CSV</button>
+    <input type="file" id="impFile" accept=".xlsx,.csv,.txt" style="display:none" onchange="importList(this)">
+  </div>
+  <div class="tbl"><table><thead><tr>
+    <th><input type="checkbox" id="chall" onchange="toggleAll(this)"></th><th>ردیف</th><th>نام / عنوان</th><th>یوزرنیم</th><th>بخش</th><th>نوع</th>
+    <th>اعضا</th><th>پست‌ها</th><th>آگهی بار</th><th>آخرین پست</th><th>وضعیت</th><th>آخرین به‌روزرسانی</th><th>عملیات</th>
+  </tr></thead><tbody id="chbody"></tbody></table></div>
+</section>
+
+<!-- RUN -->
+<section class="page" id="p-run">
+  <div class="box">
+    <div class="toolbar"><h3 style="margin:0">کار جاری</h3><span class="sp"></span>
+      <select id="runMethod"><option value="">روش: طبق تنظیمات</option><option value="auto">خودکار</option><option value="web">وب (بدون حساب)</option><option value="api">API تلگرام</option></select>
+      <button class="btn-p" onclick="startJob('full')">⬇ استخراج کامل همه کانال‌های فعال</button>
+      <button class="btn-o" onclick="startJob('update')">⟳ به‌روزرسانی همه کانال‌های فعال</button>
+      <button class="btn-d" id="cancelBtn" onclick="cancelJob()" disabled>■ توقف</button>
+    </div>
+    <div class="progress"><div id="pbar" style="width:0"></div></div>
+    <div class="cards" style="margin-top:12px" id="jobCards"></div>
+    <div class="log" id="log"></div>
+  </div>
+  <div class="box"><h3>نتیجه هر کانال در آخرین اجرا <span class="muted" id="runTitle"></span></h3><div id="runDetail"></div></div>
+</section>
+
+<!-- POSTS -->
+<section class="page" id="p-posts">
+  <div class="toolbar">
+    <input id="pq" placeholder="جستجو در متن (مثلاً: کانتینر بندرعباس)" style="width:280px" onkeydown="if(event.key==='Enter')loadPosts(1)">
+    <select id="pch" style="max-width:260px"><option value="">همه کانال‌ها</option></select>
+    <input id="pfrom" placeholder="از تاریخ ۱۴۰۵/۰۹/۰۱" style="width:150px">
+    <input id="pto" placeholder="تا تاریخ" style="width:120px">
+    <label class="muted"><input type="checkbox" id="pfr"> فقط آگهی بار</label>
+    <label class="muted"><input type="checkbox" id="pnew"> فقط تازه‌های آخرین اجرا</label>
+    <button class="btn-p" onclick="loadPosts(1)">جستجو</button>
+  </div>
+  <div id="pinfo" class="muted"></div><div id="plist"></div><div class="pager" id="ppager"></div>
+</section>
+
+<!-- FREIGHT -->
+<section class="page" id="p-freight">
+  <div class="note">این فهرست را موتور قاعده‌محور سامانه از متن فارسی پست‌ها ساخته است. آگهی پیام‌رسان (رده D) بدون تماس با <b>شماره رسمی</b> صاحب بار معتبر فرض نمی‌شود؛ فرصت‌های تازه برای تأیید به «صف بررسی انسانی» هم فرستاده می‌شوند.</div>
+  <div class="toolbar"><input id="fq" placeholder="جستجو: مبدأ، مقصد، کالا..." style="width:260px" onkeydown="if(event.key==='Enter')loadFreight(1)">
+    <input id="ffrom" placeholder="از تاریخ" style="width:120px"><button class="btn-p" onclick="loadFreight(1)">نمایش</button></div>
+  <div class="tbl"><table><thead><tr><th>تاریخ</th><th>کانال</th><th>دسته</th><th>مبدأ</th><th>مقصد</th><th>کالا</th><th>مقدار</th><th>روش</th><th>بین‌المللی</th><th>تلفن</th><th>متن</th></tr></thead><tbody id="fbody"></tbody></table></div>
+  <div class="pager" id="fpager"></div>
+</section>
+
+<!-- EXPORT -->
+<section class="page" id="p-export">
+  <div class="box"><h3>ساخت فایل Excel</h3>
+    <div class="form">
+      <label>کانال‌ها</label><select id="xsec"><option value="">همه کانال‌ها</option></select>
+      <label>از تاریخ (اختیاری)</label><input id="xfrom" placeholder="1405/09/01 یا 2026-11-22">
+      <label>تا تاریخ (اختیاری)</label><input id="xto" placeholder="1405/09/17">
+      <label>فقط آگهی‌های بار</label><input type="checkbox" id="xfr">
+      <label>شیت برای کانال‌های بدون پست</label><input type="checkbox" id="xempty">
+      <span></span><div><button class="btn-p" onclick="doExport()">📥 ساخت و دانلود</button></div>
+    </div>
+    <p class="muted">ساختار فایل: «راهنما»، «فهرست کانال‌ها» (با پیوند به شیت هر کانال)، «تازه‌ها» (پست‌های آخرین اجرا)، «آگهی‌های بار»، و یک شیت جدا برای هر کانال با همه پست‌ها.</p>
+  </div>
+  <div class="box"><h3>فایل‌های ساخته‌شده</h3><div id="xlist"></div></div>
+</section>
+
+<!-- SETTINGS -->
+<section class="page" id="p-settings">
+  <div class="note">تلگرام در ایران فیلتر است: سامانه را روی رایانه‌ای اجرا کنید که به t.me دسترسی دارد، یا پراکسی را تنظیم کنید. روش «وب» فقط کانال‌های عمومی با پیش‌نمایش وب را می‌خواند؛ گروه‌ها، لینک‌های دعوت و کانال‌های بدون پیش‌نمایش به روش «API» (ورود با حساب تلگرام خودتان) نیاز دارند.</div>
+  <div class="box"><h3>روش و سرعت</h3><div class="form" id="sform1"></div></div>
+  <div class="box"><h3>ورود به تلگرام (روش API)</h3>
+    <div class="form">
+      <label>api_id</label><input id="s_api_id" class="mono">
+      <div class="hint">از my.telegram.org ← API development tools بگیرید. این کلید شخصی است؛ آن را به کسی ندهید.</div>
+      <label>api_hash</label><input id="s_api_hash" class="mono" type="password">
+      <label>عضویت خودکار در لینک‌های دعوت</label><input type="checkbox" id="s_join_invites">
+      <div class="hint">اگر روشن باشد، حساب شما برای خواندن لینک‌های دعوت عضو آن گروه‌ها می‌شود.</div>
+      <span></span><div><button class="btn-p" onclick="saveSettings()">ذخیره تنظیمات</button></div>
+    </div>
+    <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+    <div id="tgStatus" class="muted" style="margin-bottom:10px"></div>
+    <div class="toolbar"><input id="tgPhone" placeholder="شماره با کد کشور: +98912..." class="mono" style="width:220px"><button onclick="tgSend()">ارسال کد</button>
+      <input id="tgCode" placeholder="کد دریافتی" class="mono" style="width:120px"><input id="tgPass" type="password" placeholder="رمز دومرحله‌ای (اگر دارید)" style="width:200px">
+      <button class="btn-p" onclick="tgSignIn()">ورود</button><button class="btn-d" onclick="tgLogout()">خروج از حساب</button></div>
+  </div>
+  <div class="box"><h3>خودکارسازی و امتیازدهی</h3><div class="form" id="sform2"></div></div>
+  <div><button class="btn-p" onclick="saveSettings()">ذخیره همه تنظیمات</button></div>
+</section>
+</main>
+</div>
+
+<div class="modal" id="addModal"><div class="in"><h2>افزودن کانال یا گروه</h2>
+  <div class="form" style="grid-template-columns:120px 1fr">
+    <label>لینک یا یوزرنیم</label><input id="aLink" class="mono" placeholder="https://t.me/asanbar یا @asanbar">
+    <label>نام</label><input id="aName">
+    <label>بخش</label><input id="aSec" list="secList"><datalist id="secList"></datalist>
+    <label>دسته محتوا</label><input id="aCat">
+  </div>
+  <div class="toolbar" style="margin-top:14px"><span class="sp"></span><button onclick="closeModal('addModal')">انصراف</button><button class="btn-p" onclick="addChannel()">افزودن</button></div>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+var TOKEN="__TOKEN__", REVIEW="__REVIEW__";
+var S={channels:[],logAfter:0,running:false,lastRun:null,ppage:1,fpage:1,settings:null};
+var TITLES={dash:"داشبورد",channels:"کانال‌ها",run:"اجرای استخراج",posts:"جستجوی پست‌ها",freight:"آگهی‌های بار",export:"خروجی Excel",settings:"تنظیمات"};
+function $(id){return document.getElementById(id);}
+function esc(x){return (x===null||x===undefined?"":String(x)).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function fa(n){if(n===null||n===undefined||n==="")return "—";var v=Number(n);return isNaN(v)?esc(n):v.toLocaleString("fa-IR");}
+function toast(m,err){var t=$("toast");t.textContent=m;t.className="toast on"+(err?" err":"");clearTimeout(t._h);t._h=setTimeout(function(){t.className="toast";},err?6000:3200);}
+function api(path,body){
+  var o={headers:{"X-Token":TOKEN}};
+  if(body!==undefined){o.method="POST";o.headers["Content-Type"]="application/json";o.body=JSON.stringify(body);}
+  return fetch(path,o).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||("HTTP "+r.status));return j;});});
+}
+function fail(e){toast(e.message||String(e),true);}
+window.openModal=function(id){$(id).className="modal on";};
+window.closeModal=function(id){$(id).className="modal";};
+function badge(st,fa_){var c={ok:"b-ok",partial:"b-warn",running:"b-run",new:"b-new",error:"b-bad",not_found:"b-bad",no_preview:"b-warn",needs_api:"b-warn",needs_join:"b-warn",skipped:"",cancelled:"b-warn"}[st]||"";return '<span class="badge '+c+'">'+esc(fa_||st)+'</span>';}
+
+/* navigation */
+function show(p){
+  document.querySelectorAll("#nav a[data-p]").forEach(function(a){a.className=a.getAttribute("data-p")===p?"on":"";});
+  document.querySelectorAll("section.page").forEach(function(s){s.className="page"+(s.id==="p-"+p?" on":"");});
+  $("ptitle").textContent=TITLES[p]||"";
+  if(p==="dash")loadOverview(); if(p==="channels")loadChannels(); if(p==="run")loadRunDetail();
+  if(p==="posts"){fillChannelSelect();loadPosts(1);} if(p==="freight")loadFreight(1);
+  if(p==="export")loadExports(); if(p==="settings")loadSettings();
+}
+document.querySelectorAll("#nav a[data-p]").forEach(function(a){a.addEventListener("click",function(){show(a.getAttribute("data-p"));});});
+if(REVIEW){$("reviewLink").href=REVIEW;}else{$("reviewLink").style.display="none";}
+
+/* dashboard */
+function loadOverview(){api("/api/overview").then(function(o){
+  var k=[["کانال در فهرست",o.channels.total],["کانال فعال",o.channels.enabled],["کانال دارای پست",o.channels.with_posts],
+         ["کل پست‌های ذخیره‌شده",o.posts.total],["پست‌های ۲۴ ساعت اخیر",o.posts.last24],["آگهی بار (کل)",o.posts.freight,1],
+         ["آگهی بار ۲۴ ساعت",o.posts.freight24,1],["در انتظار بررسی انسانی",o.review_open,1]];
+  $("kpis").innerHTML=k.map(function(x){return '<div class="card kpi'+(x[2]?" o":"")+'"><div class="v">'+fa(x[1])+'</div><div class="l">'+esc(x[0])+'</div></div>';}).join("")+
+    '<div class="card kpi"><div class="v" style="font-size:15px">'+esc(o.last_update||"—")+'</div><div class="l">آخرین به‌روزرسانی موفق</div></div>';
+  chart(o.daily);
+  $("top7").innerHTML=o.top7.length?'<table><tr><th>کانال</th><th>پست</th><th>آگهی بار</th></tr>'+o.top7.map(function(r){return '<tr><td>'+esc(r.title)+' <span class="muted mono">@'+esc(r.username||"")+'</span></td><td>'+fa(r.n)+'</td><td>'+fa(r.f)+'</td></tr>';}).join("")+'</table>':'<div class="empty">هنوز پستی نیست. از «اجرای استخراج» شروع کنید.</div>';
+  $("runs").innerHTML=runsTable(o.runs);
+}).catch(fail);}
+function runsTable(rs){if(!rs.length)return '<div class="empty">هنوز اجرایی ثبت نشده است.</div>';
+  return '<table><tr><th>#</th><th>نوع</th><th>روش</th><th>شروع</th><th>پایان</th><th>کانال</th><th>موفق</th><th>ناموفق</th><th>پست تازه</th><th>ویرایش</th><th>Excel</th><th></th></tr>'+
+  rs.map(function(r){return '<tr><td>'+r.run_id+'</td><td>'+esc(r.mode_fa)+(r.trigger==="auto"?' <span class="badge">خودکار</span>':'')+'</td><td>'+esc(r.method)+'</td><td>'+esc(r.started_fa)+'</td><td>'+esc(r.finished_fa||"در حال اجرا")+'</td><td>'+fa(r.n_channels)+'</td><td>'+fa(r.n_ok)+'</td><td>'+fa(r.n_errors)+'</td><td><b>'+fa(r.n_new)+'</b></td><td>'+fa(r.n_updated)+'</td><td>'+(r.export_file?'<a href="/download?t='+TOKEN+'&f='+encodeURIComponent(r.export_file)+'">دانلود</a>':'—')+'</td><td><button class="btn-s" onclick="showRun('+r.run_id+')">جزئیات</button></td></tr>';}).join("")+'</table>';}
+function chart(d){
+  if(!d.length){$("chart").innerHTML='<div class="empty">داده‌ای برای نمودار نیست.</div>';return;}
+  var W=Math.max(600,d.length*26),H=200,max=Math.max.apply(null,d.map(function(x){return x.n;}))||1,bw=(W-40)/d.length;
+  var s='<svg class="chart" viewBox="0 0 '+W+' '+(H+30)+'" preserveAspectRatio="none">';
+  d.forEach(function(x,i){var h=x.n/max*H,hf=(x.f||0)/max*H,xx=W-20-(i+1)*bw;
+    s+='<rect x="'+(xx+2)+'" y="'+(H-h)+'" width="'+(bw-4)+'" height="'+h+'" fill="#2A4C7A"><title>'+esc(x.j)+': '+x.n+' پست، '+(x.f||0)+' آگهی بار</title></rect>';
+    s+='<rect x="'+(xx+2)+'" y="'+(H-hf)+'" width="'+(bw-4)+'" height="'+hf+'" fill="#E07A1F"></rect>';
+    if(i%Math.ceil(d.length/15)===0)s+='<text x="'+(xx+bw/2)+'" y="'+(H+18)+'" font-size="10" text-anchor="middle" fill="#5B6B7B">'+esc(x.j)+'</text>';});
+  $("chart").innerHTML=s+'</svg>';}
+
+/* channels */
+function loadChannels(){return api("/api/channels").then(function(r){S.channels=r.items;
+  var secs={},sts={};r.items.forEach(function(c){if(c.section)secs[c.section]=1;sts[c.status]=c.status_fa;});
+  var keep=$("chsec").value;$("chsec").innerHTML='<option value="">همه بخش‌ها</option>'+Object.keys(secs).sort().map(function(s){return '<option>'+esc(s)+'</option>';}).join("");$("chsec").value=keep;
+  var ks=$("chst").value;$("chst").innerHTML='<option value="">همه وضعیت‌ها</option>'+Object.keys(sts).map(function(s){return '<option value="'+esc(s)+'">'+esc(sts[s])+'</option>';}).join("");$("chst").value=ks;
+  $("xsec").innerHTML='<option value="">همه کانال‌ها</option>'+Object.keys(secs).sort().map(function(s){return '<option>'+esc(s)+'</option>';}).join("");
+  $("secList").innerHTML=Object.keys(secs).map(function(s){return '<option value="'+esc(s)+'">';}).join("");
+  renderChannels();}).catch(fail);}
+function filtered(){var q=$("chq").value.trim().toLowerCase(),sec=$("chsec").value,st=$("chst").value,kd=$("chkind").value,en=$("chen").checked;
+  return S.channels.filter(function(c){if(sec&&c.section!==sec)return false;if(st&&c.status!==st)return false;if(kd&&c.kind!==kd)return false;if(en&&!c.enabled)return false;
+    if(q){var h=[c.name,c.title,c.username,c.category,c.language,c.link].join(" ").toLowerCase();if(h.indexOf(q)<0)return false;}return true;});}
+window.renderChannels=function(){var rows=filtered();$("chcount").textContent=fa(rows.length)+" از "+fa(S.channels.length)+" کانال";
+  $("chbody").innerHTML=rows.map(function(c){var u=c.username?'<a class="mono" href="'+esc(c.link)+'" target="_blank" rel="noopener">@'+esc(c.username)+'</a>':'<span class="mono">'+esc(c.link)+'</span>';
+    return '<tr style="'+(c.enabled?'':'opacity:.5')+'"><td><input type="checkbox" class="chk" value="'+c.ch_id+'"></td><td>'+fa(c.row_no)+'</td><td><b>'+esc(c.name||c.title||"")+'</b>'+(c.title&&c.title!==c.name?'<div class="muted">'+esc(c.title)+'</div>':'')+'<div class="muted">'+esc(c.category||"")+'</div></td><td>'+u+'</td><td class="muted">'+esc(c.section||"")+'</td><td>'+esc(c.declared_type||"")+(c.kind!=="public"?' <span class="badge">'+esc(c.kind_fa)+'</span>':'')+'</td><td>'+fa(c.subscribers)+'</td><td><b>'+fa(c.n_posts)+'</b>'+(c.backfill_done?' <span class="badge b-ok" title="تاریخچه کامل استخراج شده">کامل</span>':'')+'</td><td>'+fa(c.n_freight)+'</td><td class="muted">'+esc(c.last_post_fa||"—")+'</td><td>'+badge(c.status,c.status_fa)+(c.last_error?'<div class="muted" style="max-width:260px">'+esc(c.last_error)+'</div>':'')+'</td><td class="muted">'+esc(c.last_update_fa||"—")+(c.last_new?'<div><span class="badge b-fr">'+fa(c.last_new)+' تازه</span></div>':'')+'</td><td><button class="btn-s" title="به‌روزرسانی" onclick="jobOne('+c.ch_id+',\'update\')">⟳</button> <button class="btn-s" title="استخراج کامل" onclick="jobOne('+c.ch_id+',\'full\')">⬇</button> <button class="btn-s" title="پست‌ها" onclick="viewPosts('+c.ch_id+')">🔎</button></td></tr>';}).join("")||'<tr><td colspan="13" class="empty">کانالی با این فیلتر نیست.</td></tr>';
+  $("chall").checked=false;};
+function selected(){return Array.prototype.map.call(document.querySelectorAll(".chk:checked"),function(x){return Number(x.value);});}
+window.toggleAll=function(cb){document.querySelectorAll(".chk").forEach(function(x){x.checked=cb.checked;});};
+function needSel(){var s=selected();if(!s.length){toast("ابتدا کانال‌ها را با تیک انتخاب کنید",true);return null;}return s;}
+window.jobSelected=function(mode){var s=needSel();if(s)startJob(mode,s);};
+window.jobOne=function(id,mode){startJob(mode,[id]);};
+window.setEnabled=function(v){var s=needSel();if(!s)return;api("/api/channels/set",{ch_ids:s,enabled:v}).then(function(){toast("انجام شد");loadChannels();}).catch(fail);};
+window.resetSelected=function(){var s=needSel();if(!s)return;if(!confirm("پست‌های ذخیره‌شده "+s.length+" کانال پاک شود و استخراج از ابتدا انجام شود؟"))return;api("/api/channels/reset",{ch_ids:s}).then(function(){toast("پاک شد");loadChannels();}).catch(fail);};
+window.deleteSelected=function(){var s=needSel();if(!s)return;if(!confirm(s.length+" کانال و همه پست‌هایشان حذف شوند؟"))return;api("/api/channels/delete",{ch_ids:s}).then(function(){toast("حذف شد");loadChannels();}).catch(fail);};
+window.exportSelected=function(){var s=needSel();if(s)doExport(s);};
+window.addChannel=function(){api("/api/channels/add",{link:$("aLink").value,name:$("aName").value,section:$("aSec").value,category:$("aCat").value}).then(function(){closeModal("addModal");$("aLink").value=$("aName").value="";toast("کانال اضافه شد");loadChannels();}).catch(fail);};
+window.importList=function(inp){var f=inp.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){var b64=String(rd.result).split(",")[1]||"";
+  api("/api/channels/import",{filename:f.name,b64:b64}).then(function(r){toast("ورود فهرست: "+r.added+" کانال تازه، "+r.updated+" به‌روز"+(r.invalid.length?"، "+r.invalid.length+" لینک نامعتبر":""));loadChannels();}).catch(fail);inp.value="";};rd.readAsDataURL(f);};
+window.viewPosts=function(id){show("posts");$("pch").value=String(id);loadPosts(1);};
+
+/* jobs */
+window.startJob=function(mode,ids){var m=$("runMethod")?$("runMethod").value:"";
+  if(mode==="full"&&!ids&&!confirm("استخراج کامل همه کانال‌های فعال ممکن است چند ساعت طول بکشد (کار قابل توقف و ادامه است). شروع شود؟"))return;
+  api("/api/jobs/start",{mode:mode,ch_ids:ids||[],method:m||null}).then(function(){toast(mode==="full"?"استخراج کامل شروع شد":"به‌روزرسانی شروع شد");S.running=true;show("run");poll();}).catch(fail);};
+window.cancelJob=function(){api("/api/jobs/cancel",{}).then(function(){toast("درخواست توقف ثبت شد؛ پس از درخواست جاری متوقف می‌شود");}).catch(fail);};
+function poll(){api("/api/job?after="+S.logAfter).then(function(j){
+  var lg=$("log"),atEnd=lg.scrollTop+lg.clientHeight>=lg.scrollHeight-30;
+  (j.log||[]).forEach(function(x){S.logAfter=x.i;var d=document.createElement("div");d.innerHTML='<span class="t">'+esc(x.t)+'</span>'+esc(x.m);lg.appendChild(d);});
+  while(lg.childNodes.length>1500)lg.removeChild(lg.firstChild);if(atEnd)lg.scrollTop=lg.scrollHeight;
+  var pct=j.channels?Math.round(100*(j.done||0)/j.channels):0;$("pbar").style.width=(j.running?Math.max(2,pct):(j.channels?100:0))+"%";
+  $("jobCards").innerHTML=[["پیشرفت",j.channels?fa(j.done)+" از "+fa(j.channels)+" کانال":"—"],["کانال جاری",j.current?"@"+j.current:(j.stage||"—")],["صفحه/دسته کانال جاری",fa(j.channel_pages)],["پست تازه",fa(j.new)],["ویرایش‌شده",fa(j.updated)],["ناموفق",fa(j.errors)]]
+    .map(function(x){return '<div class="card kpi"><div class="v" style="font-size:17px">'+esc(x[1])+'</div><div class="l">'+esc(x[0])+'</div></div>';}).join("");
+  $("cancelBtn").disabled=!j.running;
+  var p=$("jobPill");if(j.running){p.className="pill run";p.textContent=(j.mode==="full"?"استخراج کامل":"به‌روزرسانی")+" — "+fa(j.done)+"/"+fa(j.channels)+(j.stage&&j.stage!=="استخراج"?" ("+j.stage+")":"");}else{p.className="pill";p.textContent="آماده";}
+  if(S.running&&!j.running){S.running=false;toast("کار تمام شد: "+fa(j.new)+" پست تازه"+(j.export?" — فایل Excel ساخته شد":""));loadRunDetail();if($("p-channels").className.indexOf("on")>0)loadChannels();if($("p-dash").className.indexOf("on")>0)loadOverview();}
+  if(j.running)S.running=true;
+  setTimeout(poll,j.running?1500:5000);
+}).catch(function(){setTimeout(poll,6000);});}
+function loadRunDetail(id){api("/api/runs").then(function(r){if(!r.items.length){$("runDetail").innerHTML='<div class="empty">هنوز اجرایی نیست.</div>';return;}
+  var run=id?r.items.filter(function(x){return x.run_id===id;})[0]:r.items[0];if(!run)run=r.items[0];
+  $("runTitle").textContent="(اجرای #"+run.run_id+" — "+run.mode_fa+" — "+run.started_fa+")";
+  return api("/api/runs/"+run.run_id).then(function(d){$("runDetail").innerHTML='<div class="tbl"><table><tr><th>کانال</th><th>روش</th><th>وضعیت</th><th>پست تازه</th><th>ویرایش</th><th>صفحه</th><th>توضیح</th></tr>'+
+    d.items.map(function(x){return '<tr><td>'+esc(x.title)+' <span class="muted mono">'+(x.username?"@"+esc(x.username):"")+'</span></td><td>'+esc(x.method||"—")+'</td><td>'+badge(x.status,x.status_fa)+'</td><td><b>'+fa(x.n_new)+'</b></td><td>'+fa(x.n_updated)+'</td><td>'+fa(x.pages)+'</td><td class="muted">'+esc(x.error||"")+'</td></tr>';}).join("")+'</table></div>';});}).catch(fail);}
+window.showRun=function(id){show("run");loadRunDetail(id);};
+
+/* posts */
+function fillChannelSelect(){var go=function(){var k=$("pch").value;$("pch").innerHTML='<option value="">همه کانال‌ها</option>'+S.channels.filter(function(c){return c.n_posts>0;}).map(function(c){return '<option value="'+c.ch_id+'">'+esc((c.name||c.title||c.username)+" ("+c.n_posts+")")+'</option>';}).join("");$("pch").value=k;};
+  if(S.channels.length)go();else loadChannels().then(go);}
+function fieldsLine(f){if(!f)return "";var a=[];if(f.origin)a.push("مبدأ: "+f.origin);if(f.destination)a.push("مقصد: "+f.destination);if(f.commodity)a.push("کالا: "+f.commodity);
+  if(f.quantity_t)a.push("وزن: "+f.quantity_t+" تن");if(f.containers)a.push(f.containers+" کانتینر");if(f.mode)a.push("روش: "+({road:"جاده‌ای",rail:"ریلی",sea:"دریایی",air:"هوایی"}[f.mode]||f.mode));
+  if(f.phones&&f.phones.length)a.push("تلفن: "+f.phones.join("، "));if(f.international)a.push("بین‌المللی");return a.join(" · ");}
+window.loadPosts=function(page){S.ppage=page;var q="/api/posts?page="+page+"&size=40&q="+encodeURIComponent($("pq").value)+"&ch_id="+$("pch").value+"&from="+encodeURIComponent($("pfrom").value)+"&to="+encodeURIComponent($("pto").value)+($("pfr").checked?"&freight=1":"")+($("pnew").checked?"&new=1":"");
+  api(q).then(function(r){$("pinfo").textContent=fa(r.total)+" پست پیدا شد";
+    $("plist").innerHTML=r.items.map(function(p){var fl=fieldsLine(p.fields);return '<div class="post"><div class="h"><b>'+esc(p.ch_title)+'</b><span class="mono">@'+esc(p.username||"")+'</span><span>'+esc(p.date_fa)+'</span><span>'+esc(p.media_type||"")+'</span>'+(p.views?'<span>👁 '+fa(p.views)+'</span>':'')+(p.edited?'<span class="badge">ویرایش‌شده</span>':'')+(p.klass&&p.klass.indexOf("DEMAND")===0?'<span class="badge b-fr">'+esc(p.klass_fa)+'</span>':'')+(p.forwarded_from?'<span>↪ '+esc(p.forwarded_from)+'</span>':'')+'<span class="sp" style="flex:1"></span>'+(p.url?'<a href="'+esc(p.url)+'" target="_blank" rel="noopener">مشاهده در تلگرام</a>':'')+'</div><div class="tx">'+esc(p.text||"")+'</div>'+(p.media?'<div class="muted" style="margin-top:6px">📎 '+esc(p.media).replace(/\n/g,"<br>")+'</div>':'')+(fl&&p.klass&&p.klass.indexOf("DEMAND")===0?'<div class="f">'+esc(fl)+'</div>':'')+'</div>';}).join("")||'<div class="empty">پستی پیدا نشد.</div>';
+    pager("ppager",r,"loadPosts");}).catch(fail);};
+function pager(id,r,fn){var pages=Math.ceil(r.total/r.size);if(pages<=1){$(id).innerHTML="";return;}
+  $(id).innerHTML='<button '+(r.page<=1?"disabled":"")+' onclick="'+fn+'('+(r.page-1)+')">قبلی</button><span class="muted">صفحه '+fa(r.page)+' از '+fa(pages)+'</span><button '+(r.page>=pages?"disabled":"")+' onclick="'+fn+'('+(r.page+1)+')">بعدی</button>';}
+window.loadFreight=function(page){api("/api/posts?freight=1&size=50&page="+page+"&q="+encodeURIComponent($("fq").value)+"&from="+encodeURIComponent($("ffrom").value)).then(function(r){
+  $("fbody").innerHTML=r.items.map(function(p){var f=p.fields||{};return '<tr><td class="muted" style="white-space:nowrap">'+esc(p.date_fa)+'</td><td>'+esc(p.ch_title)+'</td><td><span class="badge b-fr">'+esc(p.klass_fa)+'</span></td><td>'+esc(f.origin||"")+'</td><td>'+esc(f.destination||"")+'</td><td>'+esc(f.commodity||"")+'</td><td>'+(f.quantity_t?fa(f.quantity_t)+" تن":(f.containers?fa(f.containers)+" کانتینر":""))+'</td><td>'+esc(({road:"جاده‌ای",rail:"ریلی",sea:"دریایی",air:"هوایی"})[f.mode]||f.mode||"")+'</td><td>'+(f.international?"بله":"")+'</td><td class="mono">'+esc((f.phones||[]).join("، "))+'</td><td style="max-width:420px"><div style="max-height:90px;overflow:auto;white-space:pre-wrap">'+esc(p.text)+'</div>'+(p.url?'<a href="'+esc(p.url)+'" target="_blank" rel="noopener">پست</a>':'')+'</td></tr>';}).join("")||'<tr><td colspan="11" class="empty">آگهی باری پیدا نشد.</td></tr>';
+  pager("fpager",r,"loadFreight");}).catch(fail);};
+
+/* export */
+window.doExport=function(ids){toast("در حال ساخت فایل Excel...");api("/api/export",{ch_ids:ids||[],section:ids?"":$("xsec").value,date_from:$("xfrom").value,date_to:$("xto").value,freight_only:$("xfr").checked,include_empty:$("xempty").checked})
+  .then(function(r){toast("ساخته شد: "+fa(r.posts)+" پست در "+fa(r.sheets)+" شیت کانال");window.location.href="/download?t="+TOKEN+"&f="+encodeURIComponent(r.name);loadExports();}).catch(fail);};
+function loadExports(){if(!S.channels.length)loadChannels();api("/api/exports").then(function(r){$("xlist").innerHTML=r.items.length?'<table><tr><th>فایل</th><th>زمان</th><th>حجم</th><th></th></tr>'+r.items.map(function(x){return '<tr><td class="mono">'+esc(x.name)+'</td><td>'+esc(x.time)+'</td><td>'+fa(Math.round(x.size/1024))+' KB</td><td><a href="/download?t='+TOKEN+'&f='+encodeURIComponent(x.name)+'">دانلود</a></td></tr>';}).join("")+'</table>':'<div class="empty">هنوز فایلی ساخته نشده است.</div>';}).catch(fail);}
+
+/* settings */
+var F1=[["method","روش استخراج","select",[["auto","خودکار (وب، سپس API برای گروه‌ها و لینک‌های دعوت)"],["web","فقط وب (بدون حساب تلگرام)"],["api","فقط API (با حساب تلگرام)"]]],
+ ["delay_s","فاصله بین دو درخواست (ثانیه)","number","کمتر از ۲ ثانیه احتمال محدودیت نرخ را بالا می‌برد."],["jitter_s","نوسان تصادفی فاصله (ثانیه)","number"],
+ ["max_posts_per_channel","حداکثر پست هر کانال (۰ = همه تاریخچه)","number"],["max_pages_per_run","حداکثر صفحه هر کانال در هر اجرا (۰ = بدون محدودیت)","number","هر صفحه وب حدود ۲۰ پست است؛ کار در اجرای بعدی از همان‌جا ادامه می‌یابد."],
+ ["since_date","استخراج کامل تا تاریخ","text","مثلاً 1404/01/01؛ خالی یعنی تا اولین پست کانال."],["update_max_pages","سقف صفحات در به‌روزرسانی","number"],["update_first_pages","صفحات اولیه برای کانال تازه در به‌روزرسانی","number"],
+ ["proxy","پراکسی","text","http://127.0.0.1:8080 یا socks5://127.0.0.1:1080 (برای socks روی روش وب PySocks لازم است)."],["user_agent","User-Agent (اختیاری)","text"],["respect_robots","رعایت robots.txt","checkbox"]];
+var F2=[["auto_update_min","به‌روزرسانی خودکار هر چند دقیقه (۰ = خاموش)","number","تا وقتی برنامه باز است، کانال‌های فعال در این فاصله به‌روز می‌شوند."],["auto_export","ساخت خودکار Excel پس از هر اجرا","checkbox"],
+ ["pipeline_ingest","فرستادن پست‌های تازه به موتور امتیازدهی و صف بررسی","checkbox"],["ingest_days","فقط پست‌های چند روز اخیر به امتیازدهی بروند","number"],["flood_max_wait_s","حداکثر انتظار خودکار FloodWait در API (ثانیه)","number"]];
+function buildForm(id,fields){$(id).innerHTML=fields.map(function(f){var inp;
+  if(f[2]==="select")inp='<select id="s_'+f[0]+'">'+f[3].map(function(o){return '<option value="'+o[0]+'">'+esc(o[1])+'</option>';}).join("")+'</select>';
+  else if(f[2]==="checkbox")inp='<input type="checkbox" id="s_'+f[0]+'">';
+  else inp='<input id="s_'+f[0]+'" type="'+(f[2]==="number"?"number\" step=\"any\" min=\"0":"text")+'"'+(f[0]==="proxy"||f[0]==="user_agent"?' class="mono"':'')+'>';
+  return '<label>'+esc(f[1])+'</label>'+inp+(typeof f[3]==="string"?'<div class="hint">'+esc(f[3])+'</div>':'');}).join("");}
+buildForm("sform1",F1);buildForm("sform2",F2);
+function allKeys(){return F1.concat(F2).map(function(f){return [f[0],f[2]];}).concat([["api_id","text"],["api_hash","text"],["join_invites","checkbox"]]);}
+function loadSettings(){api("/api/settings").then(function(s){S.settings=s;allKeys().forEach(function(k){var el=$("s_"+k[0]);if(!el)return;if(k[1]==="checkbox")el.checked=!!s[k[0]];else el.value=s[k[0]]===null?"":s[k[0]];});}).catch(fail);tgStatus();}
+window.saveSettings=function(){var b={};allKeys().forEach(function(k){var el=$("s_"+k[0]);if(!el)return;b[k[0]]=k[1]==="checkbox"?el.checked:el.value;});
+  api("/api/settings",b).then(function(){toast("تنظیمات ذخیره شد");loadSettings();}).catch(fail);};
+function tgStatus(){api("/api/tg/status").then(function(s){$("tgStatus").innerHTML=s.user?'<span class="badge b-ok">وارد شده</span> '+esc(s.user):(s.available?'<span class="badge b-warn">وارد نشده</span> برای خواندن گروه‌ها و لینک‌های دعوت وارد شوید.':'<span class="badge">غیرفعال</span> '+esc(s.reason));}).catch(fail);}
+window.tgSend=function(){api("/api/tg/send_code",{phone:$("tgPhone").value}).then(function(){toast("کد به اپ تلگرام شما فرستاده شد");}).catch(fail);};
+window.tgSignIn=function(){api("/api/tg/sign_in",{code:$("tgCode").value,password:$("tgPass").value}).then(function(r){if(r.need_password){toast("حساب رمز دومرحله‌ای دارد؛ رمز را وارد کنید و دوباره «ورود» بزنید",true);$("tgCode").value="";return;}toast("وارد شدید: "+r.user);$("tgCode").value=$("tgPass").value="";tgStatus();}).catch(fail);};
+window.tgLogout=function(){if(!confirm("از حساب تلگرام خارج شوید؟"))return;api("/api/tg/logout",{}).then(function(){toast("خارج شدید");tgStatus();}).catch(fail);};
+
+loadOverview();loadChannels();poll();
+})();
+</script>
+</body>
+</html>
