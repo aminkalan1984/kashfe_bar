@@ -43,7 +43,7 @@ import yaml
 
 from .adapters import ADAPTERS, decode, load_ofac_sdn_csv, load_un_consolidated_xml
 from .extract import Gazetteer
-from . import alerts, codal_monthly, labeling, leadtime, llm, llm_check, metrics, schedule, source_audit
+from . import alerts, codal_monthly, labeling, leadtime, llm, llm_check, markets, metrics, schedule, source_audit
 from .adapters import jalali_or_iso
 from .normalize import fold
 from .pipeline import Pipeline
@@ -618,6 +618,42 @@ def cmd_codal_monthly(cfg, root, a):
     print(f"{min(len(todo), a.limit)} of {len(todo)} pending report(s) processed")
 
 
+def cmd_market_probe(cfg, root, a):
+    """Which Codal / bourse tool answers from this node, measured right now."""
+    store, _ = _open(cfg, root)
+    res = markets.probe(timeout=a.timeout, lib_timeout=a.lib_timeout, libs=not a.no_libs)
+    markets.record(store, res)
+    out = Path(a.out) if a.out else root / "out" / "market" / f"{utcnow()[:10]}-tool-probe.md"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(markets.report(res), encoding="utf-8")
+    ok = sum(1 for r in res["hosts"] if r["verdict"] == "ok")
+    print("\n".join(f"  {r['id']:<16} {r['verdict']:<12} {r['http_status'] or '-'}  {r['ms'] or '-'} ms"
+                    for r in res["hosts"]))
+    for r in res["libs"]:
+        print(f"  lib {r['tool']:<12} {r['verdict']:<10} {r['ms']} ms  {str(r['detail'])[:90]}")
+    print(f"{ok}/{len(res['hosts'])} endpoints answered · report -> {out}")
+
+
+def cmd_codal_sync(cfg, root, a):
+    """Find monthly-activity letters on Codal, download their Excel, store tonnage and events."""
+    store, _ = _open(cfg, root)
+    m = cfg.get("market", {})
+    raw = a.symbols if a.symbols else ",".join(m.get("symbols") or [])
+    symbols = [s.strip() for s in raw.split(",") if s.strip()]
+    if not symbols:
+        sys.exit("no symbols: pass --symbols فولاد,فملی or set market.symbols in config.yaml")
+    st = markets.sync_monthly(store, cfg, root, symbols, limit=a.limit,
+                              max_reports=a.max_reports or int(m.get("max_reports", 3)))
+    for e in st["errors"]:
+        print("  error:", e)
+    print(f"letters={st['letters']} stored={st['stored']} skipped={st['skipped']} failed={st['failed']} "
+          f"events={st['events']}")
+    if st["blocked"]:
+        print("Codal did not answer from this node: run this on the inside-Iran node (see `source-audit`).")
+    elif st["stored"]:
+        print("next: python -m freightmvp process   (rebuild opportunities and scores)")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="freightmvp", description="سامانه کشف بار هوشمند — Smart Freight Discovery")
     ap.add_argument("--config", default="config.yaml")
@@ -681,6 +717,12 @@ def main(argv=None):
     p.add_argument("--company"); p.add_argument("--period-end", dest="period_end"); p.add_argument("--published-at", dest="published_at")
     p.add_argument("--tracing-no", dest="tracing_no")
     p = sub.add_parser("codal-monthly"); p.add_argument("--limit", type=int, default=20)
+    p = sub.add_parser("market-probe"); p.add_argument("--timeout", type=float, default=8.0)
+    p.add_argument("--lib-timeout", dest="lib_timeout", type=float, default=45.0)
+    p.add_argument("--no-libs", dest="no_libs", action="store_true", help="skip the library calls")
+    p.add_argument("--out")
+    p = sub.add_parser("codal-sync"); p.add_argument("--symbols", help="comma separated; default market.symbols")
+    p.add_argument("--limit", type=int, default=10); p.add_argument("--max-reports", dest="max_reports", type=int)
     p = sub.add_parser("label-agree"); p.add_argument("--a", required=True); p.add_argument("--b", required=True); p.add_argument("--out")
     a = ap.parse_args(argv)
     cfg, root = load_cfg(a.config)
@@ -694,7 +736,7 @@ def main(argv=None):
      "tg-login": cmd_tg_login, "tg-status": cmd_tg_status, "source-audit": cmd_source_audit,
      "source-access": cmd_source_access, "schedule": cmd_schedule, "crawl-due": cmd_crawl_due,
      "llm-check": cmd_llm_check, "alerts": cmd_alerts, "alerts-test": cmd_alerts_test,
-     "metrics": cmd_metrics}[a.cmd](cfg, root, a)
+     "metrics": cmd_metrics, "market-probe": cmd_market_probe, "codal-sync": cmd_codal_sync}[a.cmd](cfg, root, a)
 
 
 if __name__ == "__main__":

@@ -1151,3 +1151,84 @@ def test_source_audit_verdicts(tmp_path):
     finally:
         srv.shutdown()
         srv.server_close()
+
+
+def test_market_catalog_has_one_operational_engine():
+    """The tool list must stay honest: one selected engine, and it must be installed here."""
+    from freightmvp import markets
+    ids = [t["id"] for t in markets.TOOLS]
+    assert len(ids) == len(set(ids))
+    selected = [t for t in markets.TOOLS if t["verdict"] == "selected"]
+    assert len(selected) == 1 and selected[0]["license"] == "MIT"
+    assert markets.SELECTED == selected[0]["id"]
+    for t in markets.TOOLS:
+        assert {"id", "name", "kind", "license", "verdict", "role"} <= set(t)
+    assert any(h["id"] == "codal_search_api" for h in markets.HOST_PROBES)
+
+
+def test_monthly_targets_pick_new_excel_letters_only():
+    from freightmvp.markets import monthly_targets
+    letters = [
+        {"tracing_no": 3, "sent": "2026-12-01", "excel_url": "https://cdn.codal.ir/a.xls"},
+        {"tracing_no": 2, "sent": "2026-11-01", "excel_url": "https://cdn.codal.ir/b.xls"},
+        {"tracing_no": 1, "sent": "2026-10-01", "excel_url": None},          # HTML only: skip
+        {"tracing_no": 2, "sent": "2026-11-01", "excel_url": "https://cdn.codal.ir/dup.xls"},
+        {"tracing_no": 4, "sent": "2026-09-01", "excel_url": "https://cdn.codal.ir/old.xls"},
+    ]
+    got = [x["tracing_no"] for x in monthly_targets(letters, done={"4"})]
+    assert got == [3, 2]                              # newest first, no duplicate, stored/HTML dropped
+
+
+def test_probe_host_reads_a_real_answer(tmp_path):
+    """A JSON endpoint counts, an HTML block page does not, and 403 is a geo-block."""
+    import threading
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    from freightmvp import markets
+
+    class H(BaseHTTPRequestHandler):
+        def do_GET(self):
+            if self.path == "/api":
+                body, code, ctype = b'{"Letters": []}', 200, "application/json"
+            elif self.path == "/login":
+                body, code, ctype = b"<html>login</html>", 200, "text/html"
+            else:
+                body, code, ctype = b"no", 403, "text/html"
+            self.send_response(code)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *a):
+            pass
+
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{srv.server_port}"
+    try:
+        assert markets.probe_host(base + "/api", timeout=5, expect="json")["verdict"] == "ok"
+        not_json = markets.probe_host(base + "/login", timeout=5, expect="json")
+        assert not_json["verdict"] == "blocked" and not_json["http_status"] == 200
+        assert markets.probe_host(base + "/x", timeout=5)["verdict"] == "geo_blocked"
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+
+def test_probe_lib_cannot_hang_the_probe():
+    from freightmvp import markets
+    res = markets.probe_lib("slow", "import time; time.sleep(30)", timeout=1)
+    assert res["verdict"] == "timeout" and res["ms"] < 5000
+    assert markets.probe_lib("ok", "print('42')", timeout=20)["verdict"] == "ok"
+
+
+def test_market_report_names_the_decision(tmp_path):
+    from freightmvp import markets
+    res = {"checked_at": "2026-12-09T00:00:00Z", "node": "outside",
+           "hosts": [{"id": "codal_site", "url": "https://www.codal.ir", "verdict": "error",
+                      "http_status": None, "ms": 10, "bytes": 0, "error": "ConnectTimeout"}],
+           "libs": [{"tool": "alilnvest", "verdict": "ok", "ms": 12, "detail": "1.9.0"}]}
+    md = markets.report(res)
+    assert "Alilnvest-Codal" in md and "codal-sync" in md
+    assert "https://www.codal.ir" in md and "ConnectTimeout" in md
+    assert "گزارش ماهانه باید روی گره داخل ایران" in md
