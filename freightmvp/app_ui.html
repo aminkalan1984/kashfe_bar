@@ -46,6 +46,7 @@ h3{font-size:14.5px;margin:0 0 10px;color:var(--navy);font-weight:600}
 .kpi{position:relative;overflow:hidden}.kpi .v{font-size:28px;font-weight:800;color:var(--navy);letter-spacing:-.5px;line-height:1.1}.kpi .l{font-size:12.5px;color:var(--muted);margin-top:6px;font-weight:500}.kpi.o .v{color:var(--accent)}.kpi .accent-bar{position:absolute;top:0;right:0;width:4px;height:100%;background:var(--accent);border-radius:0 var(--r) var(--r) 0}
 .grid2{display:grid;grid-template-columns:3fr 2fr;gap:18px}
 @media(max-width:1080px){.grid2{grid-template-columns:1fr}aside{width:72px}aside .brand span,aside nav a span,aside .foot{display:none}aside nav a{justify-content:center;padding:12px}aside .brand{text-align:center;padding:18px 8px}aside .brand b{font-size:13px}}
+@media(max-width:720px){.form{grid-template-columns:1fr;max-width:100%}.form .hint{grid-column:1}section.page{padding:16px 14px}header.top{padding:10px 14px}.cards{grid-template-columns:1fr}.box{padding:14px}.modal .in{width:96vw;padding:16px}input,select,textarea{width:100%}}
 .box{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin-bottom:16px;box-shadow:var(--shadow)}
 .box h3{margin:0 0 12px}
 table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
@@ -368,8 +369,8 @@ function loadOverview(){api("/api/overview").then(function(o){
   $("kpis").innerHTML=k.map(function(x){return '<div class="card kpi'+(x[2]?" o":"")+'"><div class="v">'+fa(x[1])+'</div><div class="l">'+esc(x[0])+'</div></div>';}).join("")+
     '<div class="card kpi"><div class="v" style="font-size:15px">'+esc(o.last_update||"—")+'</div><div class="l">آخرین به‌روزرسانی موفق</div></div>';
   chart(o.daily);
-  $("top7").innerHTML=o.top7.length?'<table><tr><th>کانال</th><th>پست</th><th>آگهی بار</th></tr>'+o.top7.map(function(r){return '<tr><td>'+esc(r.title)+' <span class="muted mono">@'+esc(r.username||"")+'</span></td><td>'+fa(r.n)+'</td><td>'+fa(r.f)+'</td></tr>';}).join("")+'</table>':'<div class="empty">هنوز پستی نیست. از «اجرای استخراج» شروع کنید.</div>';
-  $("runs").innerHTML=runsTable(o.runs);
+  $("top7").innerHTML=o.top7.length?'<div class="tbl"><table><tr><th>کانال</th><th>پست</th><th>آگهی بار</th></tr>'+o.top7.map(function(r){return '<tr><td>'+esc(r.title)+' <span class="muted mono">@'+esc(r.username||"")+'</span></td><td>'+fa(r.n)+'</td><td>'+fa(r.f)+'</td></tr>';}).join("")+'</table></div>':'<div class="empty">هنوز پستی نیست. از «اجرای استخراج» شروع کنید.</div>';
+  $("runs").innerHTML='<div class="tbl">'+runsTable(o.runs)+'</div>';
 }).catch(fail);}
 function runsTable(rs){if(!rs.length)return '<div class="empty">هنوز اجرایی ثبت نشده است.</div>';
   return '<table><tr><th>#</th><th>نوع</th><th>روش</th><th>شروع</th><th>پایان</th><th>کانال</th><th>موفق</th><th>ناموفق</th><th>پست تازه</th><th>ویرایش</th><th>Excel</th><th></th></tr>'+
@@ -457,7 +458,7 @@ window.loadFreight=function(page){api("/api/posts?freight=1&size=50&page="+page+
 /* export */
 window.doExport=function(ids){toast("در حال ساخت فایل Excel...");api("/api/export",{ch_ids:ids||[],section:ids?"":$("xsec").value,date_from:$("xfrom").value,date_to:$("xto").value,freight_only:$("xfr").checked,include_empty:$("xempty").checked})
   .then(function(r){toast("ساخته شد: "+fa(r.posts)+" پست در "+fa(r.sheets)+" شیت کانال");window.location.href="/download?t="+TOKEN+"&f="+encodeURIComponent(r.name);loadExports();}).catch(fail);};
-function loadExports(){if(!S.channels.length)loadChannels();api("/api/exports").then(function(r){$("xlist").innerHTML=r.items.length?'<table><tr><th>فایل</th><th>زمان</th><th>حجم</th><th></th></tr>'+r.items.map(function(x){return '<tr><td class="mono">'+esc(x.name)+'</td><td>'+esc(x.time)+'</td><td>'+fa(Math.round(x.size/1024))+' KB</td><td><a href="/download?t='+TOKEN+'&f='+encodeURIComponent(x.name)+'">دانلود</a></td></tr>';}).join("")+'</table>':'<div class="empty">هنوز فایلی ساخته نشده است.</div>';}).catch(fail);}
+function loadExports(){if(!S.channels.length)loadChannels();api("/api/exports").then(function(r){$("xlist").innerHTML=r.items.length?'<div class="tbl"><table><tr><th>فایل</th><th>زمان</th><th>حجم</th><th></th></tr>'+r.items.map(function(x){return '<tr><td class="mono">'+esc(x.name)+'</td><td>'+esc(x.time)+'</td><td>'+fa(Math.round(x.size/1024))+' KB</td><td><a href="/download?t='+TOKEN+'&f='+encodeURIComponent(x.name)+'">دانلود</a></td></tr>';}).join("")+'</table></div>':'<div class="empty">هنوز فایلی ساخته نشده است.</div>';}).catch(fail);}
 
 /* alerts */
 var ALERT_FIELDS=[["alTg",[["token","کلید ربات","password"],["chat_id","شناسه گفتگو (chat id)","text"],["proxy","پراکسی (اختیاری)","text"]]],
