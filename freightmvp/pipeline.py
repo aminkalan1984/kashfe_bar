@@ -34,9 +34,17 @@ class Pipeline:
         self.cfg, self.store, self.gaz = cfg, store, gaz
         self.db = store.db
         self.llm = llm
-        if llm is None and cfg.get("llm", {}).get("enabled"):
-            from .llm import build_extractor
-            self.llm = build_extractor(cfg["llm"], gaz, store.db_path.parent / "llm_cache.db")
+        if llm is None:
+            on = bool(cfg.get("llm", {}).get("enabled"))
+            override = store.get_meta("llm_enabled")   # the settings switch wins over config.yaml
+            if override is not None:
+                on = override == "1"
+            if on:
+                try:
+                    from .llm import build_extractor
+                    self.llm = build_extractor(cfg.get("llm") or {}, gaz, store.db_path.parent / "llm_cache.db")
+                except ValueError:
+                    self.llm = None    # no endpoint configured: keep the rule pipeline running
         self.model_version = MODEL_VERSION + (f"+{self.llm.model_id}" if self.llm else "")
 
     # ------------------------------------------------------------------ ingest

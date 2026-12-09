@@ -82,6 +82,7 @@ class Fetcher:
                 time.sleep(min(60, 2 ** attempt * 5))
                 continue
             if r.status_code == 304:
+                self.store.log_visit(full_url, source_id, False, 304)
                 return None
             if r.status_code == 429:
                 wait = float(r.headers.get("Retry-After", "") or 0) or self.cfg.get("pause_on_429_s", 3600)
@@ -92,7 +93,9 @@ class Fetcher:
                 err = RuntimeError(f"HTTP {r.status_code}")
                 time.sleep(min(60, 2 ** attempt * 5))
                 continue
-            if hashlib.sha256(r.content).hexdigest() == last_sha:
+            changed = hashlib.sha256(r.content).hexdigest() != last_sha
+            self.store.log_visit(full_url, source_id, changed, r.status_code)
+            if not changed:
                 return None
             return self.store.save_snapshot(source_id, full_url, r.content, http_status=r.status_code,
                                             content_type=r.headers.get("Content-Type"), etag=r.headers.get("ETag"),

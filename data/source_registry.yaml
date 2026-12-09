@@ -1,0 +1,106 @@
+# data/source_registry.yaml — ثبت منابع (بخش ۳-۱ سند فنی)
+# هر منبع با رده اعتبار (A..E)، گره لازم برای دسترسی (inside = سرور داخل ایران، outside = بیرون،
+# any = هر دو)، نشانی‌ها و وضعیت دسترسی ثبت می‌شود. ابزار `source-audit` این فهرست را می‌آزماید و
+# نتیجه واقعی را در پایگاه داده می‌نویسد؛ وضعیت دسترسی داخل پرونده فقط نقطه شروع است.
+# مجوز و شرایط استفاده پیش از بهره‌برداری تجاری باید بازبینی حقوقی شود.
+
+node: outside
+sources:
+  - id: codal
+    name: کدال (سامانه اطلاع‌رسانی ناشران)
+    tier: A
+    node: inside
+    urls:
+      - https://www.codal.ir
+      - https://search.codal.ir/api/search/v2/q?LetterType=58&PageNumber=1
+    terms_url: https://www.codal.ir
+    notes: "تجمیع رسمی گزارش‌های ناشران؛ پس از چند درخواست پشت‌سرهم IP را تا یک ساعت مسدود می‌کند"
+  - id: codal_excel
+    name: کدال — فایل اکسل گزارش فعالیت ماهانه
+    tier: A
+    node: inside
+    urls: [https://www.codal.ir]
+    terms_url: https://www.codal.ir
+  - id: ime
+    name: بورس کالای ایران
+    tier: A
+    node: inside
+    urls:
+      - https://www.ime.co.ir
+      - https://www.ime.co.ir/fa/report.html
+    terms_url: https://www.ime.co.ir
+  - id: setad
+    name: سامانه ستاد ایران (مناقصات و استعلام‌ها)
+    tier: A
+    node: inside
+    urls:
+      - https://www.setadiran.ir
+      - https://iets.mporg.ir
+    terms_url: https://www.setadiran.ir
+  - id: mporg
+    name: وزارت راه و شهرسازی — پایگاه ملی اطلاع‌رسانی مناقصات
+    tier: A
+    node: inside
+    urls: [https://iets.mporg.ir]
+  - id: irica
+    name: گمرک جمهوری اسلامی ایران (آمار تجارت)
+    tier: E
+    node: inside
+    urls: [https://www.irica.ir]
+  - id: tpo
+    name: سازمان توسعه تجارت ایران
+    tier: B
+    node: any
+    urls: [https://www.tpo.ir, https://tpo.ir]
+  - id: ccimal
+    name: اتاق بازرگانی، صنایع، معادن و کشاورزی ایران
+    tier: B
+    node: any
+    urls: [https://www.ccima.ir, https://www.iccima.ir]
+  - id: parsnamad
+    name: پارسنماد (تجمیع‌کننده مناقصه)
+    tier: C
+    node: any
+    urls: [https://www.parsnamaddata.com/tender.html, https://www.parsnamaddata.com]
+  - id: nioc
+    name: شرکت ملی نفت ایران — مناقصات
+    tier: A
+    node: inside
+    urls: [https://www.nioc.ir, https://nioc.ir]
+  - id: npc
+    name: شرکت ملی صنایع پتروشیمی
+    tier: A
+    node: inside
+    urls: [https://www.nipc.ir, https://www.npc.ir]
+  - id: imidro
+    name: ایمیدرو (فولاد و معدن)
+    tier: A
+    node: inside
+    urls: [https://www.imidro.ir, https://imidro.gov.ir]
+  - id: pmo
+    name: سازمان بنادر و دریانوردی
+    tier: A
+    node: inside
+    urls: [https://www.pmo.ir, https://pmo.ir]
+  - id: raja
+    name: راه‌آهن جمهوری اسلامی ایران
+    tier: A
+    node: inside
+    urls: [https://www.rai.ir, https://rai.ir]
+  - id: ofac
+    name: فهرست تحریم OFAC SDN
+    tier: EXT
+    node: outside
+    urls: [https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN.CSV]
+    notes: "ماشین‌خوان و پایدار؛ منبع غربال انطباق"
+  - id: un_sanctions
+    name: فهرست تحریم سازمان ملل
+    tier: EXT
+    node: outside
+    urls: [https://scsanctions.un.org/resources/xml/en/consolidated.xml]
+  - id: tme
+    name: تلگرام — پیش‌نمایش وب کانال‌های عمومی (t.me/s)
+    tier: D
+    node: outside
+    urls: [https://t.me/s/asanbar, https://t.me/s/bargostar]
+    notes: "تلگرام از داخل ایران در دسترس نیست؛ جمع‌آوری روی گره بیرونی"

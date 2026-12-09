@@ -56,6 +56,12 @@ def classify_post(text: str, fields: dict, behaviour: dict | None = None) -> dic
         elif re.search(r"(?<!\w)بار(?!\w)", before):
             d += 1.0
             why_d.append("بار آماده بارگیری")
+    # Load-list layout has no demand verb: 'ORIGIN  DESTINATION  تناژ 5 تن  بارگیری ...'.
+    # A route plus a quantity or a vehicle, with no supply signal, is a shipper offer.
+    if d == 0 and s == 0 and fields.get("origin") and fields.get("destination") and \
+            any(k in fields for k in ("quantity_t", "vehicles", "containers", "volume_cbm")):
+        d += 1.5
+        why_d.append("مسیر و مقدار بدون نشانه عرضه")
     beh = behaviour or {}
     if beh.get("ads_7d", 0) >= 5 and beh.get("routes_7d", 0) >= 3:
         b += 2.0

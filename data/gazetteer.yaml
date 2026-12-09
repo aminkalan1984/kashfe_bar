@@ -47,6 +47,69 @@ locations:
   - {id: kerman, names: [کرمان], type: city, country: IR}
   - {id: urmia, names: [ارومیه], type: city, country: IR}
   - {id: sirjan, names: [سیرجان], type: city, country: IR}
+  - {id: karaj, names: [کرج, karaj], type: city, country: IR}
+  - {id: qom, names: [قم, qom], type: city, country: IR}
+  - {id: kashan, names: [کاشان, kashan], type: city, country: IR}
+  - {id: varamin, names: [ورامین], type: city, country: IR}
+  - {id: eslamshahr, names: [اسلامشهر, اسلام شهر], type: city, country: IR}
+  - {id: robat_karim, names: [رباط کریم], type: city, country: IR}
+  - {id: shahriar, names: [شهریار], type: city, country: IR}
+  - {id: pakdasht, names: [پاکدشت], type: city, country: IR}
+  - {id: garmsar, names: [گرمسار], type: city, country: IR}
+  - {id: semnan, names: [سمنان, semnan], type: city, country: IR}
+  - {id: shahroud, names: [شاهرود], type: city, country: IR}
+  - {id: damghan, names: [دامغان], type: city, country: IR}
+  - {id: sabzevar, names: [سبزوار], type: city, country: IR}
+  - {id: neyshabur, names: [نیشابور], type: city, country: IR}
+  - {id: quchan, names: [قوچان], type: city, country: IR}
+  - {id: torbat_heydarieh, names: [تربت حیدریه], type: city, country: IR}
+  - {id: kashmar, names: [کاشمر], type: city, country: IR}
+  - {id: bojnurd, names: [بجنورد], type: city, country: IR}
+  - {id: gorgan, names: [گرگان], type: city, country: IR}
+  - {id: gonbad, names: [گنبد کاووس, گنبد], type: city, country: IR}
+  - {id: bandar_torkaman, names: [بندر ترکمن], type: port, country: IR, modes: [sea]}
+  - {id: sari, names: [ساری], type: city, country: IR}
+  - {id: amol, names: [آمل], type: city, country: IR}
+  - {id: babol, names: [بابل], type: city, country: IR}
+  - {id: nowshahr, names: [نوشهر], type: port, country: IR, modes: [sea]}
+  - {id: chalus, names: [چالوس], type: city, country: IR}
+  - {id: rasht, names: [رشت], type: city, country: IR}
+  - {id: ardabil, names: [اردبیل], type: city, country: IR}
+  - {id: parsabad, names: [پارس آباد], type: city, country: IR}
+  - {id: khoy, names: [خوی], type: city, country: IR}
+  - {id: marand, names: [مرند], type: city, country: IR}
+  - {id: maragheh, names: [مراغه], type: city, country: IR}
+  - {id: miandoab, names: [میاندوآب, میاندواب], type: city, country: IR}
+  - {id: zanjan, names: [زنجان], type: city, country: IR}
+  - {id: kermanshah, names: [کرمانشاه], type: city, country: IR}
+  - {id: hamadan, names: [همدان], type: city, country: IR}
+  - {id: malayer, names: [ملایر], type: city, country: IR}
+  - {id: sanandaj, names: [سنندج], type: city, country: IR}
+  - {id: ilam, names: [ایلام], type: city, country: IR}
+  - {id: khorramabad, names: [خرم آباد, خرم آباد لرستان], type: city, country: IR}
+  - {id: borujerd, names: [بروجرد], type: city, country: IR}
+  - {id: shahrekord, names: [شهرکرد], type: city, country: IR}
+  - {id: yasuj, names: [یاسوج], type: city, country: IR}
+  - {id: dezful, names: [دزفول], type: city, country: IR}
+  - {id: andimeshk, names: [اندیمشک], type: city, country: IR}
+  - {id: abadan, names: [آبادان, آبادان], type: port, country: IR, modes: [sea]}
+  - {id: khorramshahr, names: [خرمشهر], type: port, country: IR, modes: [sea]}
+  - {id: bandar_lengeh, names: [بندر لنگه, لنگه], type: port, country: IR, modes: [sea]}
+  - {id: jask, names: [جاسک], type: port, country: IR, modes: [sea]}
+  - {id: qeshm, names: [قشم], type: port, country: IR, modes: [sea]}
+  - {id: kish, names: [کیش], type: port, country: IR, modes: [sea]}
+  - {id: zahedan, names: [زاهدان], type: city, country: IR}
+  - {id: iranshahr, names: [ایرانشهر], type: city, country: IR}
+  - {id: zabol, names: [زابل], type: city, country: IR}
+  - {id: birjand, names: [بیرجند], type: city, country: IR}
+  - {id: tabas, names: [طبس], type: city, country: IR}
+  - {id: rafsanjan, names: [رفسنجان], type: city, country: IR}
+  - {id: jiroft, names: [جیرفت], type: city, country: IR}
+  - {id: khomein, names: [خمین], type: city, country: IR}
+  - {id: shahinshahr, names: [شاهین شهر], type: city, country: IR}
+  - {id: najafabad, names: [نجف آباد], type: city, country: IR}
+  - {id: khomeini_shahr, names: [خمینی شهر], type: city, country: IR}
+  - {id: simin_shahr, names: [سیمین شهر], type: port, country: IR, modes: [sea]}
   # ---- بنادر و شهرهای خارجی
   - {id: mersin, names: [مرسین, mersin], type: port, country: TR, locode: TRMER, modes: [sea]}
   - {id: istanbul, names: [استانبول, istanbul], type: city, country: TR}

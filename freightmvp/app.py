@@ -22,11 +22,21 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from .extract import Gazetteer
+from .store import utcnow
 from .telegram import (TG_CLASS_FA, TG_KIND_FA, TG_STATUS_FA, TgRunner, tg_api_available, tg_channels, tg_connect,
                        tg_import_channels, tg_items_for_pipeline, tg_jalali_str, tg_make_classifier, tg_mark_ingested,
                        tg_now, tg_parse_date, tg_parse_link, tg_proxy_tuple, tg_public_settings, tg_read_channel_file,
                        tg_refresh_counts, tg_save_settings, tg_settings, tg_tehran)
 from .tg_export import export_excel
+
+def _llm_message(body: str) -> str:
+    """Short readable reason from an OpenAI-style error body."""
+    try:
+        err = (json.loads(body or "{}") or {}).get("error") or ""
+        return str(err.get("message") if isinstance(err, dict) else err)[:400]
+    except ValueError:
+        return (body or "")[:200]
+
 
 APP_TITLE = "سامانه کشف بار هوشمند"
 APP_VERSION = "1.0"
@@ -115,6 +125,15 @@ class AppJobs:
                     n = pipe.score()["scored"]
                     pipe.propensity()
                     self._log(f"امتیازدهی: {n} فرصت به‌روز شد (صف بررسی)")
+                    try:
+                        from . import alerts
+                        al = alerts.run(store, app.cfg.get("alerts") or {})
+                        if al.get("sent"):
+                            self._log(f"هشدار: {al['sent']} پیام ارسال شد")
+                        elif al.get("error"):
+                            self._log(f"هشدار ارسال نشد: {al['error']}")
+                    except Exception as e:
+                        self._log(f"هشدار ناموفق: {e}")
                 except Exception as e:
                     self._log(f"امتیازدهی ناموفق: {e}")
             if s.get("auto_export"):
@@ -293,7 +312,11 @@ class FreightApp:
         self.token = os.urandom(16).hex()
         self.jobs = AppJobs(self)
         self.login = AppTgLogin(self)
+        self.sources_thread = None
+        self.sources_state: dict = {"running": False}
+        self.llm_thread = None
         self._last_auto = time.monotonic()
+        self._last_alert = 0.0
         self.setup()
 
     # ---------------------------------------------------------------- setup
@@ -315,7 +338,68 @@ class FreightApp:
         p = Path(s.get("session") or "data/tg_session")
         return p if p.is_absolute() else self.root / p
 
+    # ---------------------------------------------------------------- alerts
+    def _alerts_tick(self) -> None:
+        from . import alerts
+        from .store import Store
+        store = Store(self.db_path, self.raw_dir)
+        try:
+            s = alerts.settings(store, self.cfg.get("alerts") or {})
+            if not s["enabled"] or time.monotonic() - self._last_alert < 300:
+                return
+            self._last_alert = time.monotonic()
+            alerts.run(store, self.cfg.get("alerts") or {})
+        finally:
+            store.close()
+
+    def alerts_state(self) -> dict:
+        from . import alerts
+        from .store import Store
+        store = Store(self.db_path, self.raw_dir)
+        try:
+            s = alerts.settings(store, self.cfg.get("alerts") or {})
+            ch = alerts.public_channels(store)
+            recent = [dict(r) for r in store.db.execute(
+                "SELECT opp_id, channel, kind, status, sent_at, error FROM alerts_sent ORDER BY id DESC LIMIT 40")]
+            counts = {r["status"]: r["n"] for r in store.db.execute(
+                "SELECT status, COUNT(*) n FROM alerts_sent GROUP BY status")}
+        finally:
+            store.close()
+        return {"settings": s, "channels": ch, "recent": recent, "counts": counts}
+
+    def alerts_save(self, b: dict) -> dict:
+        from . import alerts
+        from .store import Store
+        store = Store(self.db_path, self.raw_dir)
+        try:
+            alerts.save_settings(store, b)
+        finally:
+            store.close()
+        self._last_alert = 0.0
+        return self.alerts_state()
+
+    def alerts_test(self, channel: str) -> dict:
+        from . import alerts
+        from .store import Store
+        store = Store(self.db_path, self.raw_dir)
+        try:
+            return alerts.test_channel(store, self.cfg.get("alerts") or {}, channel)
+        finally:
+            store.close()
+
+    def alerts_run_now(self) -> dict:
+        from . import alerts
+        from .store import Store
+        store = Store(self.db_path, self.raw_dir)
+        try:
+            res = alerts.run(store, self.cfg.get("alerts") or {})
+        finally:
+            store.close()
+        self._last_alert = time.monotonic()
+        return res
+
     def scheduler_tick(self) -> bool:
+        self._alerts_tick()
         con = tg_connect(self.db_path)
         s = tg_settings(con)
         con.close()
@@ -337,6 +421,10 @@ class FreightApp:
                 ch_ids = [c["ch_id"] for c in tg_channels(con, ch_ids) if c["section"] == b["section"]] or [-1]
             stamp = dt.datetime.now().strftime("%Y%m%d_%H%M%S")
             name = f"kashf_bar_{stamp}.xlsx"
+            n = 1
+            while (self.export_dir / name).exists():
+                name = f"kashf_bar_{stamp}_{n}.xlsx"
+                n += 1
             res = export_excel(con, self.export_dir / name, ch_ids=ch_ids, date_from=b.get("date_from") or None,
                                date_to=b.get("date_to") or None, freight_only=bool(b.get("freight_only")),
                                include_empty=bool(b.get("include_empty")), title=APP_TITLE)
@@ -479,6 +567,128 @@ class FreightApp:
         finally:
             con.close()
 
+    # ---------------------------------------------------------------- LLM settings page
+    def llm_info(self) -> dict:
+        from .store import Store
+        c = self.cfg.get("llm") or {}
+        env = c.get("api_key_env") or "LLM_API_KEY"
+        store = Store(self.db_path, self.raw_dir)
+        try:
+            override = store.get_meta("llm_enabled")
+            last = store.get_meta("llm_last_check")
+        finally:
+            store.close()
+        try:
+            checked = json.loads(last) if last else None
+        except ValueError:
+            checked = None
+        return {"base_url": c.get("base_url"), "model": c.get("model"), "key_env": env,
+                "key_found": bool(os.environ.get(env)),
+                "enabled": (override == "1") if override is not None else bool(c.get("enabled")),
+                "enabled_source": "app" if override is not None else "config",
+                "last_check": checked, "running": bool(self.llm_thread and self.llm_thread.is_alive())}
+
+    def llm_check_now(self) -> dict:
+        if self.llm_thread and self.llm_thread.is_alive():
+            raise AppError("بررسی مدل در جریان است؛ کمی صبر کنید", 409)
+        self.llm_thread = threading.Thread(target=self._llm_run, daemon=True)
+        self.llm_thread.start()
+        return {"started": True}
+
+    def _llm_run(self) -> None:
+        from .store import Store
+        from . import llm_check
+        store = Store(self.db_path, self.raw_dir)
+        try:
+            res = llm_check.check(self.cfg.get("llm") or {})
+            brief = {k: res.get(k) for k in ("base_url", "model", "has_key", "state", "reason", "probe_status",
+                                             "models_status", "model_listed", "checked_at")}
+            brief["checked_at"] = utcnow()
+            u = res.get("usage") or {}
+            if u:
+                brief["account"] = {"budget_usd": (u.get("limits") or {}).get("usd_per_day"),
+                                    "rpm": ((u.get("limits") or {}).get("requests_per_minute") or {}).get("key"),
+                                    "spent_today": (u.get("today") or {}).get("spent_usd")}
+            brief["message"] = _llm_message(res.get("probe_body") or "")
+            store.set_meta("llm_last_check", json.dumps(brief, ensure_ascii=False))
+            store.audit("app", "llm_check", {"state": brief["state"], "model": brief["model"]})
+        except Exception as e:  # noqa: BLE001 - the page needs the message, not a crash
+            store.set_meta("llm_last_check", json.dumps({"state": "error", "reason": str(e)[:300], "model": ""}, ensure_ascii=False))
+        finally:
+            store.close()
+
+    def llm_toggle(self, enabled: bool) -> dict:
+        from .store import Store
+        store = Store(self.db_path, self.raw_dir)
+        try:
+            if enabled:
+                if not os.environ.get((self.cfg.get("llm") or {}).get("api_key_env") or "LLM_API_KEY"):
+                    raise AppError("کلید مدل در محیط برنامه نیست؛ آن را به‌عنوان LLM_API_KEY در Secrets بگذارید و برنامه را دوباره اجرا کنید", 400)
+                last = store.get_meta("llm_last_check")
+                state = None
+                try:
+                    state = (json.loads(last) or {}).get("state") if last else None
+                except ValueError:
+                    state = None
+                if state != "ready":
+                    raise AppError("پیش از روشن کردن، «بررسی وضعیت» را بزنید؛ مدل باید ready باشد (اکنون: "
+                                   + (state or "بررسی نشده") + ")", 400)
+            store.set_meta("llm_enabled", "1" if enabled else "0")
+            store.audit("app", "llm_toggle", {"enabled": bool(enabled)})
+        finally:
+            store.close()
+        return {"enabled": bool(enabled)}
+
+    # ---------------------------------------------------------------- sources & schedule
+    def _registry(self) -> dict:
+        from .source_audit import load_registry
+        p = self.root / (self.cfg.get("audit") or {}).get("registry", "data/source_registry.yaml")
+        return load_registry(p) if p.exists() else {"node": "outside", "sources": []}
+
+    def sources(self) -> dict:
+        from .store import Store
+        from .source_audit import latest
+        reg = self._registry()
+        node = reg.get("node", "outside")
+        store = Store(self.db_path, self.raw_dir)
+        try:
+            access = latest(store, node)
+            plan = [dict(r) for r in store.db.execute(
+                "SELECT * FROM crawl_schedule ORDER BY blocked IS NOT NULL, priority DESC LIMIT 200")]
+        finally:
+            store.close()
+        return {"node": node, "running": bool(self.sources_thread and self.sources_thread.is_alive()),
+                "state": dict(self.sources_state), "access": access, "plan": plan}
+
+    def start_source_audit(self, only=None) -> dict:
+        if self.sources_thread and self.sources_thread.is_alive():
+            raise AppError("ممیزی دسترسی در جریان است؛ کمی صبر کنید", 409)
+        if not self._registry().get("sources"):
+            raise AppError("فهرست منابع خالی است؛ data/source_registry.yaml را پر کنید", 400)
+        self.sources_state = {"running": True, "started": tg_now(), "error": None}
+        self.sources_thread = threading.Thread(target=self._audit_run, args=(only,), daemon=True)
+        self.sources_thread.start()
+        return {"started": True}
+
+    def _audit_run(self, only) -> None:
+        from .store import Store
+        from . import schedule, source_audit
+        store = Store(self.db_path, self.raw_dir)
+        try:
+            reg = self._registry()
+            node = reg.get("node", "outside")
+            rows = source_audit.audit(store, reg, node=node, timeout=float((self.cfg.get("audit") or {}).get("timeout_s", 10)),
+                                      only=only, proxy=(self.cfg.get("fetch") or {}).get("proxy"))
+            source_audit.save(store, rows, node)
+            schedule.rebuild(store, self.cfg, reg)
+            self.sources_state = {"running": False, "checked": len(rows),
+                                  "verdicts": {v: sum(1 for r in rows if r["verdict"] == v)
+                                               for v in sorted({r["verdict"] for r in rows})}, "error": None}
+        except Exception as e:  # keep the app alive; the message is shown in the page
+            self.sources_state = {"running": False, "error": str(e)[:300]}
+        finally:
+            store.close()
+
     # ---------------------------------------------------------------- dispatch
     def handle(self, method: str, path: str, q: dict, b: dict):
         """Returns (http_code, json-serialisable payload)."""
@@ -488,6 +698,9 @@ class FreightApp:
             return e.code, {"error": str(e)}
         except ValueError as e:
             return 400, {"error": str(e)}
+        except Exception as e:  # noqa: BLE001 - a bug must answer, not drop the connection
+            print(f"api error {method} {path}: {type(e).__name__}: {e}")
+            return 500, {"error": f"خطای داخلی: {type(e).__name__}"}
 
     def _route(self, method, path, q, b):
         R = (method, path)
@@ -524,6 +737,12 @@ class FreightApp:
                 con.close()
         if R == ("GET", "/api/tg/status"):
             return self.login.status()
+        if R == ("GET", "/api/sources"):
+            return self.sources()
+        if R == ("GET", "/api/llm"):
+            return self.llm_info()
+        if R == ("GET", "/api/alerts"):
+            return self.alerts_state()
         if method != "POST":
             raise AppError("مسیر پیدا نشد", 404)
         # ------------------------------------------------ writes
@@ -541,6 +760,21 @@ class FreightApp:
         if path == "/api/jobs/cancel":
             self.jobs.cancel.set()
             return {"cancelling": self.jobs.running()}
+        if path == "/api/sources/audit":
+            return self.start_source_audit(b.get("sources") or None)
+        if path == "/api/llm/check":
+            return self.llm_check_now()
+        if path == "/api/llm/toggle":
+            return self.llm_toggle(bool(b.get("enabled")))
+        if path == "/api/alerts/settings":
+            return self.alerts_save(b)
+        if path == "/api/alerts/test":
+            ch = b.get("channel")
+            if ch not in ("telegram", "bale", "email", "webhook"):
+                raise AppError("کانال نامعتبر است", 400)
+            return self.alerts_test(ch)
+        if path == "/api/alerts/run":
+            return self.alerts_run_now()
         if path == "/api/export":
             return self.export(b)
         if path == "/api/tg/send_code":
@@ -612,9 +846,16 @@ class FreightApp:
 
 
 # -------------------------------------------------------------------- HTTP server
-def make_app_server(app: FreightApp, host: str = "127.0.0.1", port: int = 8780):
+def make_app_server(app: FreightApp, host: str = "127.0.0.1", port: int = 8780,
+                    extra_hosts: tuple | list = ()):
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    import fnmatch
     allowed_hosts = {f"127.0.0.1:{port}", f"localhost:{port}", f"[::1]:{port}", f"{host}:{port}"}
+    patterns = [h.strip() for h in list(extra_hosts) + [h.strip() for h in
+                (__import__("os").environ.get("FREIGHT_ALLOWED_HOSTS") or "").split(",")] if h.strip()]
+
+    def host_ok(name: str) -> bool:
+        return name in allowed_hosts or any(fnmatch.fnmatchcase(name, p) for p in patterns)
 
     class Handler(BaseHTTPRequestHandler):
         def _send(self, code, body: bytes, ctype: str, extra: dict | None = None):
@@ -633,7 +874,7 @@ def make_app_server(app: FreightApp, host: str = "127.0.0.1", port: int = 8780):
             self._send(code, json.dumps(obj, ensure_ascii=False, default=str).encode("utf-8"), "application/json; charset=utf-8")
 
         def _guard(self, u) -> bool:
-            if (self.headers.get("Host") or "") not in allowed_hosts:
+            if not host_ok(self.headers.get("Host") or ""):
                 self._send(403, b"forbidden host", "text/plain")
                 return False
             if u.path.startswith("/api/") and self.headers.get("X-Token") != app.token:
@@ -684,7 +925,7 @@ def make_app_server(app: FreightApp, host: str = "127.0.0.1", port: int = 8780):
 
 
 def run_app(cfg: dict, root: Path, host: str = "127.0.0.1", port: int = 8780, open_browser: bool = False,
-            review: bool = True) -> None:
+            review: bool = True, allow_hosts: tuple | list = ()) -> None:
     review_url = None
     if review:
         rport = port + 1
@@ -709,7 +950,7 @@ def run_app(cfg: dict, root: Path, host: str = "127.0.0.1", port: int = 8780, op
         ready.wait(10)
         review_url = f"http://{host}:{rport}/"
     app = FreightApp(cfg, root, review_url=review_url)
-    srv = make_app_server(app, host, port)
+    srv = make_app_server(app, host, port, allow_hosts)
 
     def scheduler():
         while True:

@@ -57,6 +57,24 @@ CREATE TABLE IF NOT EXISTS audit_log (
   entry_id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT, actor TEXT, action TEXT, payload_hash TEXT,
   prev_hash TEXT, hash TEXT);
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
+CREATE TABLE IF NOT EXISTS fetch_log (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, url TEXT, source_id TEXT, visited_at TEXT, changed INTEGER DEFAULT 0,
+  http_status INTEGER);
+CREATE INDEX IF NOT EXISTS ix_fetch_url ON fetch_log(url, visited_at);
+CREATE TABLE IF NOT EXISTS source_access (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, source_id TEXT, url TEXT, node TEXT, checked_at TEXT,
+  verdict TEXT, http_status INTEGER, ms INTEGER, tls_ok INTEGER, robots TEXT, geo_blocked INTEGER,
+  captcha INTEGER, js_only INTEGER, conditional TEXT, content_type TEXT, charset TEXT, final_url TEXT,
+  error TEXT, detail_json TEXT);
+CREATE INDEX IF NOT EXISTS ix_access_url ON source_access(url, checked_at);
+CREATE TABLE IF NOT EXISTS alerts_sent (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, opp_id TEXT, channel TEXT, kind TEXT, status TEXT, sent_at TEXT,
+  error TEXT, attempts INTEGER DEFAULT 1, UNIQUE(opp_id, channel, kind));
+CREATE INDEX IF NOT EXISTS ix_alerts_opp ON alerts_sent(opp_id);
+CREATE TABLE IF NOT EXISTS crawl_schedule (
+  url TEXT PRIMARY KEY, source_id TEXT, node TEXT, lambda_hat REAL, interval_s REAL, priority REAL,
+  n_visits INTEGER DEFAULT 0, n_changes INTEGER DEFAULT 0, last_visit TEXT, due_at TEXT,
+  blocked TEXT, updated_at TEXT);
 """
 
 
@@ -150,6 +168,20 @@ class Store:
         if hashlib.sha256(body).hexdigest() != r["sha256"]:
             raise ValueError(f"snapshot {snapshot_id} hash mismatch: archive altered")
         return body
+
+    # ---------------------------------------------------------------- fetch log (change rate)
+    def log_visit(self, url: str, source_id: str, changed: bool, http_status: int | None = None) -> None:
+        """Record that the URL was visited, whether the content changed (spec §4-1 estimates λ from this)."""
+        self.db.execute("INSERT INTO fetch_log(url, source_id, visited_at, changed, http_status) VALUES(?,?,?,?,?)",
+                        (url, source_id, utcnow(), 1 if changed else 0, http_status))
+
+    def visit_stats(self) -> dict[str, dict]:
+        out: dict[str, dict] = {}
+        for r in self.db.execute("SELECT url, MIN(visited_at) AS first, MAX(visited_at) AS last, COUNT(*) AS n,"
+                                 " SUM(changed) AS x, MAX(source_id) AS source_id FROM fetch_log GROUP BY url"):
+            out[r["url"]] = {"first": r["first"], "last": r["last"], "n": r["n"], "x": r["x"] or 0,
+                             "source_id": r["source_id"]}
+        return out
 
     def last_validators(self, url: str) -> tuple[str | None, str | None, str | None]:
         r = self.db.execute("SELECT etag, last_modified, sha256 FROM snapshots WHERE url=? ORDER BY snapshot_id DESC LIMIT 1",

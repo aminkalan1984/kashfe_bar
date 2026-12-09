@@ -43,7 +43,7 @@ import yaml
 
 from .adapters import ADAPTERS, decode, load_ofac_sdn_csv, load_un_consolidated_xml
 from .extract import Gazetteer
-from . import codal_monthly, labeling, leadtime, llm
+from . import alerts, codal_monthly, labeling, leadtime, llm, llm_check, metrics, schedule, source_audit
 from .adapters import jalali_or_iso
 from .normalize import fold
 from .pipeline import Pipeline
@@ -252,6 +252,29 @@ def cmd_label_split(cfg, root, a):
         print(f"{k}: {s[k]['n']} documents · " + ", ".join(f"{c}={n}" for c, n in sorted(s[k]["classes"].items(), key=str)))
 
 
+def _llm_msg(body: str) -> str:
+    try:
+        err = (json.loads(body or "{}") or {}).get("error") or ""
+        return str(err.get("message") if isinstance(err, dict) else err)[:400]
+    except ValueError:
+        return (body or "")[:200]
+
+
+def cmd_llm_check(cfg, root, a):
+    res = llm_check.check(cfg.get("llm", {}), a.model, a.text)
+    store, _ = _open(cfg, root)
+    store.set_meta("llm_last_check", json.dumps({
+        "base_url": res.get("base_url"), "model": res.get("model"), "has_key": res.get("has_key"),
+        "state": res.get("state"), "reason": res.get("reason"), "probe_status": res.get("probe_status"),
+        "models_status": res.get("models_status"), "model_listed": res.get("model_listed"),
+        "message": _llm_msg(res.get("probe_body") or ""), "checked_at": utcnow()}, ensure_ascii=False))
+    store.close()
+    print(llm_check.report(res))
+    if res["state"] == "ready":
+        print("\nthe backend works; set llm.enabled: true in config.yaml to use it in the pipeline")
+    sys.exit(0 if res["state"] == "ready" else 2)
+
+
 def cmd_llm_try(cfg, root, a):
     from .extract import extract, validate_fields
     from .normalize import normalize_text
@@ -304,6 +327,124 @@ def cmd_leadtime(cfg, root, a):
     print(f"report -> {out}")
 
 
+def _registry(cfg: dict, root: Path) -> dict:
+    p = root / cfg.get("audit", {}).get("registry", "data/source_registry.yaml")
+    return source_audit.load_registry(p) if p.exists() else {"node": "outside", "sources": []}
+
+
+def cmd_source_audit(cfg, root, a):
+    store, _ = _open(cfg, root)
+    reg = _registry(cfg, root)
+    node = a.node or reg.get("node", "outside")
+    acfg = cfg.get("audit", {})
+    rows = source_audit.audit(store, reg, node=node, ua=acfg.get("user_agent", source_audit.UA),
+                              timeout=a.timeout, only=a.source, proxy=cfg.get("fetch", {}).get("proxy"))
+    if not rows:
+        sys.exit("no registry entries to audit; check audit.registry in config.yaml")
+    source_audit.save(store, rows, node)
+    for r in rows:
+        print(f"{r['verdict']:<13} {r['http_status'] if r['http_status'] is not None else '-':>3} {r['url']}"
+              f"{('  ' + r['error'][:70]) if r['error'] else ''}")
+    counts: dict = {}
+    for r in rows:
+        counts[r["verdict"]] = counts.get(r["verdict"], 0) + 1
+    print(f"node={node}: " + ", ".join(f"{k}={v}" for k, v in sorted(counts.items())))
+
+
+def cmd_source_access(cfg, root, a):
+    store, _ = _open(cfg, root)
+    reg = _registry(cfg, root)
+    node = a.node or reg.get("node", "outside")
+    rows = source_audit.latest(store, node)
+    for r in rows:
+        print(f"{(r['source_id'] or ''):<16} {r['verdict']:<13} robots={r['robots'] or '-':<10} "
+              f"cond={r['conditional']:<17} {r['url']}")
+    print(f"{len(rows)} URL(s) audited from node={node}")
+
+
+def cmd_schedule(cfg, root, a):
+    store, _ = _open(cfg, root)
+    now = dt.datetime.fromisoformat(a.now) if a.now else dt.datetime.now(dt.timezone.utc)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=dt.timezone.utc)
+    rows = schedule.rebuild(store, cfg, _registry(cfg, root), now)
+    for r in sorted(rows, key=lambda x: (x["blocked"] is not None, -x["priority"]))[:a.limit]:
+        every = r["interval_s"] / 60
+        print(f"{r['source_id']:<16} n={r['n_visits']:<3} x={r['n_changes']:<3} λ={r['lambda_hat']:.3f}/h "
+              f"every={every:>6.1f}min prio={r['priority']:.2f} due={r['due_at'][:16]} "
+              f"{('BLOCKED:' + r['blocked']) if r['blocked'] else ''}")
+    print(f"{len(rows)} URL(s) scheduled; {len(schedule.due(store, now))} due now")
+
+
+def cmd_crawl_due(cfg, root, a):
+    from .fetch import Fetcher, RateLimited
+    store, pipe = _open(cfg, root)
+    now = dt.datetime.fromisoformat(a.now) if a.now else dt.datetime.now(dt.timezone.utc)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=dt.timezone.utc)
+    reg = _registry(cfg, root)
+    schedule.rebuild(store, cfg, reg, now)
+    online = {s["id"]: s for s in cfg["sources"] if s.get("online") and ADAPTERS.get(s["adapter"], {}).get("collect")}
+    todo, seen = [], set()
+    for row in schedule.due(store, now):
+        s = online.get(row["source_id"])
+        if s and s["id"] not in seen:
+            seen.add(s["id"])
+            todo.append(s)
+        if len(todo) >= a.limit:
+            break
+    if not todo:
+        blocked = [r for r in schedule.plan(store, now) if r["blocked"]]
+        print(f"nothing due from this node ({len(blocked)} URL(s) blocked by the access audit: "
+              + ", ".join(sorted({r['source_id'] or r['url'] for r in blocked})) + ")")
+        return
+    f = Fetcher(store, cfg["fetch"])
+    for s in todo:
+        ad = ADAPTERS[s["adapter"]]
+        try:
+            ids = ad["collect"](f, s)
+        except RateLimited as e:
+            print(f"{s['id']}: {e}")
+            continue
+        for sid in ids:
+            row = store.snapshot(sid)
+            print(s["id"], row["url"], pipe.ingest(s["id"], ad["parse"](store.read_snapshot(sid), s, row["url"]), sid))
+        if not ids:
+            print(f"{s['id']}: nothing new")
+    schedule.rebuild(store, cfg, reg, now)
+
+
+def cmd_alerts(cfg, root, a):
+    store, _ = _open(cfg, root)
+    res = alerts.run(store, cfg.get("alerts") or {})
+    if res.get("error"):
+        print("error:", res["error"])
+    print(f"enabled={res['enabled']} candidates={res['candidates']} sent={res['sent']} failed={res['failed']}")
+    for c in res["channels"]:
+        print(f"  {c['channel']:<9} {c['status']:<7} {c['error'] or ''}")
+
+
+def cmd_alerts_test(cfg, root, a):
+    store, _ = _open(cfg, root)
+    res = alerts.test_channel(store, cfg.get("alerts") or {}, a.channel)
+    print(("ok: " if res["ok"] else "failed: ") + (res.get("error") or "پیام آزمایشی ارسال شد"))
+    sys.exit(0 if res["ok"] else 1)
+
+
+def cmd_metrics(cfg, root, a):
+    store, _ = _open(cfg, root)
+    day = dt.date.fromisoformat(a.date) if a.date else dt.date.today()
+    res = metrics.compute(store, day, root)
+    out = metrics.write(res, a.out or (root / "out" / "metrics" / day.isoformat() / "metrics.md"))
+    for k in ("precision_at_20", "discovery_latency_median_h", "fake_rate_direct", "calibration_brier",
+              "calibration_ece", "conversion_rate"):
+        v = res["metrics"].get(k)
+        print(f"{k:<28} {('—' if v is None else (round(v, 3) if isinstance(v, float) else v))}")
+    for w in res.get("warnings") or []:
+        print("  warning:", w)
+    print("report ->", out)
+
+
 def cmd_review(cfg, root, a):
     from . import review
     store, pipe = _open(cfg, root)
@@ -322,7 +463,7 @@ def cmd_review(cfg, root, a):
 
 def cmd_app(cfg, root, a):
     from .app import run_app
-    run_app(cfg, root, a.host, a.port, a.open, not a.no_review)
+    run_app(cfg, root, a.host, a.port, a.open, not a.no_review, tuple(a.allow_host or ()))
 
 
 def _tg_app(cfg, root):
@@ -509,14 +650,25 @@ def main(argv=None):
     p = sub.add_parser("review"); p.add_argument("--host", default="127.0.0.1"); p.add_argument("--port", type=int, default=8765)
     p = sub.add_parser("app"); p.add_argument("--host", default="127.0.0.1"); p.add_argument("--port", type=int, default=8780)
     p.add_argument("--open", action="store_true", help="open the browser"); p.add_argument("--no-review", action="store_true")
+    p.add_argument("--allow-host", dest="allow_host", action="append", metavar="HOST",
+                   help="extra allowed Host header, wildcards ok (e.g. '*.example.com'); default: local only")
     p = sub.add_parser("tg-import"); p.add_argument("--file", required=True)
     p = sub.add_parser("tg-collect"); p.add_argument("--mode", choices=["full", "update"], default="update")
     p.add_argument("--channels", help="comma separated usernames; default: all enabled")
     p.add_argument("--method", choices=["auto", "web", "api"])
+    p = sub.add_parser("source-audit"); p.add_argument("--node"); p.add_argument("--source", action="append")
+    p.add_argument("--timeout", type=float, default=20.0)
+    p = sub.add_parser("source-access"); p.add_argument("--node")
+    sub.add_parser("alerts")
+    p = sub.add_parser("alerts-test"); p.add_argument("--channel", choices=["telegram", "bale", "email", "webhook"], required=True)
+    p = sub.add_parser("metrics"); p.add_argument("--date"); p.add_argument("--out")
+    p = sub.add_parser("schedule"); p.add_argument("--now"); p.add_argument("--limit", type=int, default=40)
+    p = sub.add_parser("crawl-due"); p.add_argument("--now"); p.add_argument("--limit", type=int, default=5)
     p = sub.add_parser("tg-export"); p.add_argument("--out"); p.add_argument("--from", dest="date_from")
     p.add_argument("--to", dest="date_to"); p.add_argument("--freight-only", action="store_true"); p.add_argument("--empty", action="store_true")
     sub.add_parser("tg-login"); sub.add_parser("tg-status")
     p = sub.add_parser("label-split"); p.add_argument("--gold", nargs="+", required=True)
+    p = sub.add_parser("llm-check"); p.add_argument("--model"); p.add_argument("--text")
     p = sub.add_parser("llm-try"); p.add_argument("--text"); p.add_argument("--file")
     p = sub.add_parser("import-shipments"); p.add_argument("--file", required=True); p.add_argument("--source", default="import")
     p = sub.add_parser("leadtime"); p.add_argument("--horizon", type=int, default=180); p.add_argument("--until")
@@ -539,7 +691,10 @@ def main(argv=None):
      "import-codal-monthly": cmd_import_codal_monthly, "codal-monthly": cmd_codal_monthly, "label-split": cmd_label_split,
      "llm-try": cmd_llm_try, "import-shipments": cmd_import_shipments, "leadtime": cmd_leadtime, "review": cmd_review,
      "app": cmd_app, "tg-import": cmd_tg_import, "tg-collect": cmd_tg_collect, "tg-export": cmd_tg_export,
-     "tg-login": cmd_tg_login, "tg-status": cmd_tg_status}[a.cmd](cfg, root, a)
+     "tg-login": cmd_tg_login, "tg-status": cmd_tg_status, "source-audit": cmd_source_audit,
+     "source-access": cmd_source_access, "schedule": cmd_schedule, "crawl-due": cmd_crawl_due,
+     "llm-check": cmd_llm_check, "alerts": cmd_alerts, "alerts-test": cmd_alerts_test,
+     "metrics": cmd_metrics}[a.cmd](cfg, root, a)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# runtime data: posts, phone numbers, raw snapshots and generated reports stay local
+data/freight.db
+data/freight.db-shm
+data/freight.db-wal
+data/tg.db
+data/tg.db-shm
+data/tg.db-wal
+data/raw/
+data/llm_cache.db
+*.session
+
+out/

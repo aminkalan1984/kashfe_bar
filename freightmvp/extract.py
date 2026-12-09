@@ -48,8 +48,15 @@ class Gazetteer:
 
     @staticmethod
     def _rx(names: list) -> re.Pattern:
-        parts = sorted({normalize_text(str(n))[0] for n in names}, key=len, reverse=True)
-        return re.compile(r"(?<!\w)(?:" + "|".join(kw(re.escape(p).replace("\\ ", " ")) for p in parts) + r")(?!\w)", re.I)
+        # ZWNJ inside a name (امیر‌آباد) must also match a plain space (امیر اباد), and 'آ' must
+        # match 'ا' because Persian ads often write it without the madda.
+        parts = sorted({normalize_text(str(n))[0].replace("\u200c", " ").replace("آ", "ا") for n in names},
+                       key=len, reverse=True)
+        def _pat(p: str) -> str:
+            # Long names are often written with a stray space: 'امیر اباد' for 'امیرآباد'.
+            body = "[\\s\u200c]*".join(p) if len(p) >= 5 else kw(re.escape(p).replace("\\ ", " "))
+            return body.replace("ا", "[اآ]")
+        return re.compile(r"(?<!\w)(?:" + "|".join(_pat(p) for p in parts) + r")(?!\w)", re.I)
 
     def find_locations(self, text: str) -> list[dict]:
         return self._find(text, self._loc_rx)
@@ -223,6 +230,12 @@ def _route(text: str, f: dict, gaz: Gazetteer) -> None:
     for a, b in zip(locs, locs[1:]):  # 'X به Y' / 'X - Y' without an explicit 'از'
         if link.fullmatch(text[a["span"][1]: b["span"][0]]):
             if origin is None and (dest is None or dest is b):
+                origin, dest = a, b
+                break
+    if origin is None and dest is None:   # load-list layout: 'تبریز  بندر امیرآباد  تناژ ...'
+        for a, b in zip(locs, locs[1:]):
+            gap = text[a["span"][1]: b["span"][0]]
+            if gap and gap.strip() == "" and len(gap) <= 6:
                 origin, dest = a, b
                 break
     if origin is not None and dest is not None and origin is dest:

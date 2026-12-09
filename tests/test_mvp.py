@@ -939,3 +939,215 @@ def test_tg_app_end_to_end(tmp_path):
     page = app.page()
     assert app.token in page and "سامانه کشف بار هوشمند" in page and "__TOKEN__" not in page
     assert app.handle("GET", "/api/tg/status", {}, {})[0] == 200
+    llm = ok(app.handle("GET", "/api/llm", {}, {}))
+    assert llm["model"] and llm["key_env"] == "LLM_API_KEY" and llm["enabled"] in (True, False)
+    assert app.handle("POST", "/api/llm/toggle", {}, {"enabled": True})[0] in (400, 200)
+    assert ok(app.handle("POST", "/api/llm/toggle", {}, {"enabled": False}))["enabled"] is False
+
+
+def _opp(store, opp_id, score, route, fields, created="2026-12-09 08:00:00"):
+    store.db.execute("INSERT OR REPLACE INTO opportunities(opp_id, created_at, fields_json, score, route, p_valid,"
+                     " status, explanation, n_independent) VALUES(?,?,?,?,?,?, 'open', 'test', 1)",
+                     (opp_id, created, json.dumps(fields, ensure_ascii=False), score, route, score,))
+    store.db.execute("INSERT OR REPLACE INTO evidence(source_id, tier, external_id, kind, published_at, opp_id)"
+                     " VALUES('tg_channels','D',?, 'post', ?, ?)", (opp_id, created, opp_id))
+    store.db.commit()
+
+
+def test_alerts_rules_dedup_and_hmac(tmp_path):
+    import hashlib as hl
+    import hmac as hm
+    import threading
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    from freightmvp import alerts
+
+    got = []
+
+    class H(BaseHTTPRequestHandler):
+        def do_POST(self):
+            n = int(self.headers.get("Content-Length") or 0)
+            got.append((self.rfile.read(n), self.headers.get("X-Freight-Signature")))
+            self.send_response(200)
+            self.send_header("Content-Length", "2")
+            self.end_headers()
+            self.wfile.write(b"ok")
+
+        def log_message(self, *a):
+            pass
+
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    store = Store(tmp_path / "a.db", tmp_path / "raw")
+    try:
+        fields = {"origin": {"value": {"country": "IR", "name": "بندرعباس"}},
+                  "destination": {"value": {"country": "TR", "name": "مرسین"}},
+                  "commodity": {"value": "گرانول"}, "quantity_t": {"value": 500}}
+        _opp(store, "OPP-A", 0.8, "direct", fields)
+        _opp(store, "OPP-B", 0.2, "human_review", fields)          # below min score
+        foreign = {"origin": {"value": {"country": "CN", "name": "شانگهای"}},
+                   "destination": {"value": {"country": "TR", "name": "مرسین"}}}
+        _opp(store, "OPP-C", 0.9, "direct", foreign)                # not Iran-related
+        url = f"http://127.0.0.1:{srv.server_port}/hook"
+        alerts.save_settings(store, {"enabled": True, "min_score": 0.4, "iran_only": True,
+                                     "webhook_url": url, "webhook_secret": "s3cret"})
+        cands = alerts.candidates(store, {}, dt.datetime(2026, 12, 9, 12, tzinfo=dt.timezone.utc))
+        assert [c["opp_id"] for c in cands] == ["OPP-A"]
+        res = alerts.run(store, {}, now=dt.datetime(2026, 12, 9, 12, tzinfo=dt.timezone.utc), retries=1)
+        assert res["sent"] == 1 and res["failed"] == 0
+        body, sig = got[0]
+        assert sig == "sha256=" + hm.new(b"s3cret", body, hl.sha256).hexdigest()
+        assert json.loads(body)["opp_id"] == "OPP-A"
+        again = alerts.run(store, {}, now=dt.datetime(2026, 12, 9, 12, tzinfo=dt.timezone.utc), retries=1)
+        assert again["candidates"] == 0 and len(got) == 1        # never sent twice
+        store.db.execute("INSERT INTO feedback(opp_id, label, reviewer, created_at) VALUES('OPP-A','VALID_CURRENT','t',?)",
+                         ("2026-12-09T12:30:00",))
+        store.db.commit()
+        conf = alerts.run(store, {}, now=dt.datetime(2026, 12, 9, 13, tzinfo=dt.timezone.utc), retries=1)
+        assert conf["sent"] == 1 and json.loads(got[1][0])["kind"] == "confirmed"
+        assert alerts.run(store, {}, now=dt.datetime(2026, 12, 9, 14, tzinfo=dt.timezone.utc), retries=1)["sent"] == 0
+        assert alerts.test_channel(store, {}, "webhook")["ok"] is True
+        assert alerts.in_quiet_hours(dt.datetime(2026, 12, 9, 20, tzinfo=dt.timezone.utc), [23, 7]) is True
+    finally:
+        srv.shutdown()
+        srv.server_close()
+        store.close()
+
+
+def test_metrics_from_feedback(tmp_path):
+    from freightmvp import metrics
+    store = Store(tmp_path / "m.db", tmp_path / "raw")
+    fields = {"origin": {"value": {"country": "IR"}}, "destination": {"value": {"country": "TR"}}}
+    for i, (score, label) in enumerate([(0.9, "VALID_CURRENT"), (0.8, "FAKE"), (0.7, "WON"), (0.3, None)]):
+        _opp(store, f"OPP-{i}", score, "direct", fields, created=f"2026-12-09 0{i + 1}:00:00")
+        if label:
+            store.db.execute("INSERT INTO feedback(opp_id, label, reviewer, created_at) VALUES(?,?,?,?)",
+                             (f"OPP-{i}", label, "t", "2026-12-09T10:00:00"))
+    store.db.commit()
+    res = metrics.compute(store, dt.date(2026, 12, 9))
+    m = res["metrics"]
+    assert m["precision_at_20"] == 2 / 4 and m["precision_n"] == 4
+    assert abs(m["fake_rate_direct"] - 1 / 3) < 1e-9
+    assert m["calibration_brier"] is not None and 0 <= m["calibration_brier"] <= 1
+    assert abs(m["conversion_rate"] - 1 / 2) < 1e-9       # WON / (VALID_CURRENT, WON)
+    out = metrics.write(res, tmp_path / "metrics.md")
+    assert "Precision@20" in out.read_text(encoding="utf-8")
+    store.close()
+
+
+def test_pipeline_llm_switch_from_store(tmp_path):
+    from freightmvp.pipeline import Pipeline
+    store = Store(tmp_path / "p.db", tmp_path / "raw")
+    cfg = {"llm": {"enabled": True, "base_url": "http://127.0.0.1:9/v1", "model": "test-model",
+                    "api_key_env": "FREIGHT_NO_SUCH_KEY"}}
+    pipe = Pipeline(cfg, store, None)
+    assert pipe.llm is not None and "test-model" in pipe.model_version
+    store.set_meta("llm_enabled", "0")            # the app switch wins over config.yaml
+    assert Pipeline(cfg, store, None).llm is None
+    store.set_meta("llm_enabled", "1")
+    assert Pipeline(cfg, store, None).llm is not None
+    assert Pipeline({"llm": {"enabled": True}}, store, None).llm is None   # no endpoint: rules only
+    store.close()
+
+
+def test_llm_check_states():
+    from freightmvp.llm_check import check, report, status_of
+    assert status_of(200, '{"choices":[]}')[0] == "ready"
+    assert status_of(403, '{"error":{"code":"region_not_supported"}}')[0] == "region_blocked"
+    assert status_of(401, '{"error":{"code":"invalid_api_key"}}')[0] == "bad_key"
+    assert status_of(429, "")[0] == "quota" and status_of(0, "Timeout")[0] == "offline"
+    # no key in the environment -> bad_key without any network call
+    res = check({"base_url": "https://example.test/api/v1", "model": "m", "api_key_env": "FREIGHT_NO_SUCH_KEY"})
+    assert res["state"] == "bad_key" and res["has_key"] is False
+    assert "MISSING" in report(res)
+    res = check({"model": "m"})
+    assert res["state"] == "error" and "base_url" in res["reason"]
+
+
+def test_lambda_estimator_and_interval():
+    from freightmvp.schedule import interval_s, lambda_hat, priority_now
+    lam = lambda_hat(100, 5, 10.0)          # 5 changes seen in 1000 visit-hours
+    assert 0.004 < lam < 0.007
+    assert 3600 < interval_s(lam, 0.05) < 86400
+    lam_fast = lambda_hat(20, 19, 1.0)      # changes almost every visit
+    assert lam_fast > 2 and interval_s(lam_fast, 0.05) < 120
+    assert interval_s(100.0, 0.05) == 60
+    assert interval_s(0.0) == 86400 and interval_s(1000.0) == 60
+    assert lambda_hat(0, 0, 10.0) is None
+    assert priority_now(1.0, 0.1, 0) == 0 and priority_now(1.0, 0.1, 10_000_000) > 0.9
+
+
+def test_schedule_rebuild_and_due(tmp_path):
+    from freightmvp import schedule
+    store = Store(tmp_path / "s.db", tmp_path / "raw")
+    url = "https://example.test/tenders"
+    t0 = dt.datetime(2026, 12, 1, tzinfo=dt.timezone.utc)
+    for i in range(10):
+        store.db.execute("INSERT INTO fetch_log(url, source_id, visited_at, changed) VALUES(?,?,?,?)",
+                         (url, "src_a", (t0 + dt.timedelta(hours=6 * i)).isoformat(), 1 if i in (3, 7) else 0))
+    store.db.commit()
+    reg = {"node": "outside", "sources": [{"id": "src_a", "tier": "A", "node": "any", "urls": [url]}]}
+    cfg = {"schedule": {"p": 0.05, "dt_min_s": 60, "dt_max_s": 86400, "ewma_alpha": 0.5}}
+    now = t0 + dt.timedelta(hours=6 * 10)
+    rows = schedule.rebuild(store, cfg, reg, now)
+    row = [r for r in rows if r["url"] == url][0]
+    assert row["n_visits"] == 10 and row["n_changes"] == 2
+    assert 0 < row["lambda_hat"] < 1 and 60 <= row["interval_s"] <= 86400
+    assert [r["url"] for r in schedule.due(store, now)] == [url]
+    assert schedule.due(store, t0) == []
+    store.close()
+
+
+def test_source_audit_verdicts(tmp_path):
+    import threading
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    from freightmvp import source_audit
+
+    class H(BaseHTTPRequestHandler):
+        def do_GET(self):
+            if self.path == "/robots.txt":
+                body, code = b"User-agent: *\nDisallow: /private\n", 200
+                self.send_response(code)
+                self.send_header("Content-Type", "text/plain")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            elif self.path == "/ok":
+                body, code = "<html><body>فهرست مناقصات حمل</body></html>".encode(), 200
+            elif self.path == "/blocked":
+                body, code = "دسترسی از خارج از کشور مجاز نیست".encode(), 403
+            else:
+                body, code = b"not found", 404
+            self.send_response(code)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("ETag", 'W/"1"')
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *a):
+            pass
+
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{srv.server_port}"
+    try:
+        import requests
+        s = requests.Session()
+        good = source_audit.check(s, base + "/ok", timeout=5)
+        assert good["verdict"] == "ok" and good["robots"] == "allowed"
+        assert good["conditional"] == "etag" and good["http_status"] == 200
+        bad = source_audit.check(s, base + "/blocked", timeout=5)
+        assert bad["verdict"] == "geo_blocked" and bad["geo_blocked"] is True
+        missing = source_audit.check(s, base + "/nope", timeout=5)
+        assert missing["verdict"] == "blocked" and missing["http_status"] == 404
+        store = Store(tmp_path / "a.db", tmp_path / "raw")
+        reg = {"node": "outside", "sources": [{"id": "x", "tier": "A", "node": "any", "urls": [base + "/ok"]}]}
+        rows = source_audit.audit(store, reg, node="outside", timeout=5)
+        source_audit.save(store, rows, "outside")
+        latest = source_audit.latest(store, "outside")
+        assert len(latest) == 1 and latest[0]["verdict"] == "ok" and latest[0]["source_id"] == "x"
+        store.close()
+    finally:
+        srv.shutdown()
+        srv.server_close()

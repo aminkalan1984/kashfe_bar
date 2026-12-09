@@ -68,6 +68,7 @@ button:hover{border-color:var(--navy2)}button:disabled{opacity:.45;cursor:not-al
 .modal.on{display:flex}.modal .in{background:#fff;border-radius:10px;padding:18px 20px;width:520px;max-width:94vw}
 .note{background:#FFF8E1;border-right:4px solid #F9A825;padding:8px 12px;border-radius:4px;font-size:12px;line-height:1.9;margin-bottom:12px}
 .pager{display:flex;gap:6px;align-items:center;margin:10px 0}
+.ltr{direction:ltr;text-align:left;font-size:11px}
 </style>
 </head>
 <body>
@@ -81,6 +82,8 @@ button:hover{border-color:var(--navy2)}button:disabled{opacity:.45;cursor:not-al
     <a data-p="posts">🔎 <span>جستجوی پست‌ها</span></a>
     <a data-p="freight">🚚 <span>آگهی‌های بار</span></a>
     <a data-p="export">📥 <span>خروجی Excel</span></a>
+    <a data-p="sources">🛰️ <span>منابع و زمان‌بندی</span></a>
+    <a data-p="alerts">🔔 <span>هشدارها</span></a>
     <a data-p="settings">🛠️ <span>تنظیمات</span></a>
     <a id="reviewLink" target="_blank" rel="noopener">✅ <span>صف بررسی انسانی</span></a>
   </nav>
@@ -187,6 +190,43 @@ button:hover{border-color:var(--navy2)}button:disabled{opacity:.45;cursor:not-al
   <div class="box"><h3>فایل‌های ساخته‌شده</h3><div id="xlist"></div></div>
 </section>
 
+<!-- SOURCES -->
+<section class="page" id="p-sources">
+  <div class="note">این صفحه نتیجه <b>ممیزی دسترسی واقعی</b> هر منبع را از گره فعلی نشان می‌دهد (بخش ۱۴-۵ سند فنی): دامنه، گواهی TLS، robots.txt، مسدودی جغرافیایی، کپچا، نیاز به جاوااسکریپت و پشتیبانی از درخواست شرطی. منبعی که از این گره در دسترس نیست، خزنده خودکار آن را رها می‌کند تا زمان‌بندی هدر نرود؛ چنین منبعی باید از گره داخل ایران جمع‌آوری شود.</div>
+  <div class="toolbar"><button class="btn-p" id="auditBtn" onclick="runAudit()">🛰️ ممیزی دسترسی منابع</button>
+    <span class="sp"></span><span class="muted" id="auditState"></span></div>
+  <div class="box"><h3>نتیجه ممیزی هر نشانی <span class="muted" id="auditNode"></span></h3><div class="tbl"><table><thead><tr>
+    <th>منبع</th><th>نشانی</th><th>نتیجه</th><th>کد</th><th>robots</th><th>درخواست شرطی</th><th>خطا</th></tr></thead><tbody id="accBody"></tbody></table></div></div>
+  <div class="box"><h3>زمان‌بندی تطبیقی بازدید (λ̂ بر پایه نرخ تغییر)</h3><div class="tbl"><table><thead><tr>
+    <th>منبع</th><th>نشانی</th><th>بازدید</th><th>تغییر</th><th>λ̂ در ساعت</th><th>فاصله بازدید</th><th>اولویت</th><th>بازدید بعدی</th><th>وضعیت</th></tr></thead><tbody id="schedBody"></tbody></table></div></div>
+</section>
+
+<!-- ALERTS -->
+<section class="page" id="p-alerts">
+  <div class="note">هر فرصت تازه‌ای که از قواعد بگذرد، بی‌درنگ به کانال‌های روشن فرستاده می‌شود: کمترین امتیاز، مسیرهای تأیید‌شده یا نیازمند تماس، فقط مسیرهای ایران، عمر حداکثر ۷۲ ساعت، سقف ۱۵ هشدار در هر دور، و ساعت سکوت به وقت تهران. هر فرصت یک بار در هر کانال فرستاده می‌شود؛ جدول alerts_sent از ارسال تکراری جلوگیری می‌کند. کلیدها ذخیره می‌شوند ولی دیگر نمایش داده نمی‌شوند.</div>
+  <div class="toolbar">
+    <label class="muted"><input type="checkbox" id="alOn"> هشدار روشن</label>
+    <label class="muted">کمترین امتیاز <input id="alScore" type="number" step="0.05" min="0" max="1" style="width:80px"></label>
+    <label class="muted"><input type="checkbox" id="alIran"> فقط مسیرهای ایران</label>
+    <label class="muted">ساعت سکوت (مثلا ۲۳,۷) <input id="alQuiet" style="width:80px" class="mono"></label>
+    <span class="sp"></span>
+    <button class="btn-p" onclick="alertsSave()">ذخیره قواعد</button>
+    <button onclick="alertsRun()">اجرای فوری</button>
+  </div>
+  <div class="grid2">
+    <div class="box"><h3>ربات تلگرام</h3><div class="form" id="alTg"></div>
+      <div class="toolbar"><button onclick="alertsTest('telegram')">پیام آزمایشی</button><span class="muted" id="alTgSt"></span></div></div>
+    <div class="box"><h3>ربات بله</h3><div class="form" id="alBale"></div>
+      <div class="toolbar"><button onclick="alertsTest('bale')">پیام آزمایشی</button><span class="muted" id="alBaleSt"></span></div></div>
+    <div class="box"><h3>ایمیل SMTP</h3><div class="form" id="alMail"></div>
+      <div class="toolbar"><button onclick="alertsTest('email')">پیام آزمایشی</button><span class="muted" id="alMailSt"></span></div></div>
+    <div class="box"><h3>وب‌هوک JSON</h3><div class="form" id="alHook"></div>
+      <div class="toolbar"><button onclick="alertsTest('webhook')">پیام آزمایشی</button><span class="muted" id="alHookSt"></span></div></div>
+  </div>
+  <div class="box"><h3>آخرین هشدارها</h3><div class="tbl"><table><thead><tr>
+    <th>زمان</th><th>فرصت</th><th>کانال</th><th>نوع</th><th>وضعیت</th><th>خطا</th></tr></thead><tbody id="alRecent"></tbody></table></div></div>
+</section>
+
 <!-- SETTINGS -->
 <section class="page" id="p-settings">
   <div class="note">تلگرام در ایران فیلتر است: سامانه را روی رایانه‌ای اجرا کنید که به t.me دسترسی دارد، یا پراکسی را تنظیم کنید. روش «وب» فقط کانال‌های عمومی با پیش‌نمایش وب را می‌خواند؛ گروه‌ها، لینک‌های دعوت و کانال‌های بدون پیش‌نمایش به روش «API» (ورود با حساب تلگرام خودتان) نیاز دارند.</div>
@@ -205,6 +245,15 @@ button:hover{border-color:var(--navy2)}button:disabled{opacity:.45;cursor:not-al
     <div class="toolbar"><input id="tgPhone" placeholder="شماره با کد کشور: +98912..." class="mono" style="width:220px"><button onclick="tgSend()">ارسال کد</button>
       <input id="tgCode" placeholder="کد دریافتی" class="mono" style="width:120px"><input id="tgPass" type="password" placeholder="رمز دومرحله‌ای (اگر دارید)" style="width:200px">
       <button class="btn-p" onclick="tgSignIn()">ورود</button><button class="btn-d" onclick="tgLogout()">خروج از حساب</button></div>
+  </div>
+  <div class="box"><h3>مدل زبانی (LLM)</h3>
+    <div id="llmRows" class="form" style="grid-template-columns:150px 1fr"></div>
+    <div class="toolbar" style="margin-top:10px">
+      <button class="btn-o" id="llmCheckBtn" onclick="llmCheckNow()">بررسی وضعیت</button>
+      <label class="muted"><input type="checkbox" id="llmOn" onchange="llmToggle(this.checked)"> استفاده در خط لوله</label>
+      <span class="sp"></span><span class="muted" id="llmWhen"></span>
+    </div>
+    <div class="muted" id="llmMsg" style="margin-top:6px"></div>
   </div>
   <div class="box"><h3>خودکارسازی و امتیازدهی</h3><div class="form" id="sform2"></div></div>
   <div><button class="btn-p" onclick="saveSettings()">ذخیره همه تنظیمات</button></div>
@@ -227,7 +276,8 @@ button:hover{border-color:var(--navy2)}button:disabled{opacity:.45;cursor:not-al
 (function(){
 var TOKEN="__TOKEN__", REVIEW="__REVIEW__";
 var S={channels:[],logAfter:0,running:false,lastRun:null,ppage:1,fpage:1,settings:null};
-var TITLES={dash:"داشبورد",channels:"کانال‌ها",run:"اجرای استخراج",posts:"جستجوی پست‌ها",freight:"آگهی‌های بار",export:"خروجی Excel",settings:"تنظیمات"};
+var TITLES={dash:"داشبورد",channels:"کانال‌ها",run:"اجرای استخراج",posts:"جستجوی پست‌ها",freight:"آگهی‌های بار",export:"خروجی Excel",sources:"منابع و زمان‌بندی",alerts:"هشدارها",settings:"تنظیمات"};
+var VERDICT_FA={ok:"در دسترس",unreachable:"دسترسی ندارد",geo_blocked:"مسدود جغرافیایی",captcha:"کپچا",js_only:"نیازمند جاوااسکریپت",blocked:"خطای دسترسی",error:"خطا",rate_limited:"محدودیت نرخ",login_required:"نیازمند ورود",redirect:"تغییر مسیر"};
 function $(id){return document.getElementById(id);}
 function esc(x){return (x===null||x===undefined?"":String(x)).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function fa(n){if(n===null||n===undefined||n==="")return "—";var v=Number(n);return isNaN(v)?esc(n):v.toLocaleString("fa-IR");}
@@ -249,10 +299,44 @@ function show(p){
   $("ptitle").textContent=TITLES[p]||"";
   if(p==="dash")loadOverview(); if(p==="channels")loadChannels(); if(p==="run")loadRunDetail();
   if(p==="posts"){fillChannelSelect();loadPosts(1);} if(p==="freight")loadFreight(1);
-  if(p==="export")loadExports(); if(p==="settings")loadSettings();
+  if(p==="export")loadExports(); if(p==="settings")loadSettings(); if(p==="sources")loadSources();
+  if(p==="alerts")loadAlerts();
 }
 document.querySelectorAll("#nav a[data-p]").forEach(function(a){a.addEventListener("click",function(){show(a.getAttribute("data-p"));});});
 if(REVIEW){$("reviewLink").href=REVIEW;}else{$("reviewLink").style.display="none";}
+
+/* sources & schedule */
+function loadSources(){
+  api("/api/sources").then(function(o){
+    var st=o.state||{};
+    $("auditNode").textContent="— گره: "+(o.node==="inside"?"داخل ایران":"بیرون ایران");
+    $("auditState").textContent=(o.running?"ممیزی در جریان است...":(st.checked!==undefined?"آخرین ممیزی: "+fa(st.checked)+" نشانی":(o.access.length?"آخرین ممیزی: "+fa(o.access.length)+" نشانی (ذخیره‌شده)":"هنوز ممیزی اجرا نشده")))+(st.error?" · خطا: "+st.error:"");
+    $("auditBtn").disabled=!!o.running;
+    $("accBody").innerHTML=o.access.length?o.access.map(function(r){
+      var v=VERDICT_FA[r.verdict]||r.verdict;
+      var c=(r.verdict==="ok")?"b-ok":((r.verdict==="unreachable"||r.verdict==="geo_blocked"||r.verdict==="blocked")?"b-bad":"b-warn");
+      return "<tr><td>"+esc(r.source_id)+"</td><td class='mono ltr'>"+esc(r.url)+"</td><td><span class='badge "+c+"'>"+esc(v)
+        +"</span></td><td>"+fa(r.http_status)+"</td><td>"+esc(r.robots||"—")+"</td><td>"+esc(r.conditional||"—")
+        +"</td><td class='muted ltr'>"+esc((r.error||"").slice(0,60))+"</td></tr>";
+    }).join(""):"<tr><td colspan='7' class='empty'>هنوز ممیزی اجرا نشده است.</td></tr>";
+    $("schedBody").innerHTML=o.plan.length?o.plan.map(function(r){
+      var iv=r.interval_s?(fa(Math.round(r.interval_s/60))+" دقیقه"):"—";
+      var bl=r.blocked?("<span class='badge b-bad'>مسدود: "+esc(VERDICT_FA[r.blocked]||r.blocked)+"</span>"):"<span class='badge b-ok'>فعال</span>";
+      return "<tr><td>"+esc(r.source_id||"—")+"</td><td class='mono ltr'>"+esc(r.url)+"</td><td>"+fa(r.n_visits)
+        +"</td><td>"+fa(r.n_changes)+"</td><td>"+Number(r.lambda_hat||0).toFixed(3)+"</td><td>"+iv+"</td><td>"
+        +Number(r.priority||0).toFixed(2)+"</td><td class='mono ltr'>"+esc((r.due_at||"").slice(0,16).replace("T"," "))+"</td><td>"+bl+"</td></tr>";
+    }).join(""):"<tr><td colspan='9' class='empty'>زمان‌بندی ساخته نشده است.</td></tr>";
+    if(o.running||Date.now()<AUDIT_POLL){setTimeout(loadSources,4000);}
+    else{AUDIT_POLL=0;}
+  }).catch(fail);
+}
+var AUDIT_POLL=0;
+window.runAudit=function runAudit(){
+  AUDIT_POLL=Date.now()+300000;
+  $("auditBtn").disabled=true;
+  api("/api/sources/audit",{}).then(function(){toast("ممیزی دسترسی شروع شد");setTimeout(loadSources,1200);})
+    .catch(function(e){$("auditBtn").disabled=false;fail(e);});
+};
 
 /* dashboard */
 function loadOverview(){api("/api/overview").then(function(o){
@@ -353,6 +437,39 @@ window.doExport=function(ids){toast("در حال ساخت فایل Excel...");ap
   .then(function(r){toast("ساخته شد: "+fa(r.posts)+" پست در "+fa(r.sheets)+" شیت کانال");window.location.href="/download?t="+TOKEN+"&f="+encodeURIComponent(r.name);loadExports();}).catch(fail);};
 function loadExports(){if(!S.channels.length)loadChannels();api("/api/exports").then(function(r){$("xlist").innerHTML=r.items.length?'<table><tr><th>فایل</th><th>زمان</th><th>حجم</th><th></th></tr>'+r.items.map(function(x){return '<tr><td class="mono">'+esc(x.name)+'</td><td>'+esc(x.time)+'</td><td>'+fa(Math.round(x.size/1024))+' KB</td><td><a href="/download?t='+TOKEN+'&f='+encodeURIComponent(x.name)+'">دانلود</a></td></tr>';}).join("")+'</table>':'<div class="empty">هنوز فایلی ساخته نشده است.</div>';}).catch(fail);}
 
+/* alerts */
+var ALERT_FIELDS=[["alTg",[["token","کلید ربات","password"],["chat_id","شناسه گفتگو (chat id)","text"],["proxy","پراکسی (اختیاری)","text"]]],
+ ["alBale",[["token","کلید ربات بله","password"],["chat_id","شناسه گفتگو","text"]]],
+ ["alMail",[["host","SMTP host","text"],["port","پورت","number"],["user","کاربر","text"],["password","رمز","password"],["from","فرستنده","text"],["to","گیرنده (با , جدا)","text"]]],
+ ["alHook",[["url","نشانی وب‌هوک","text"],["secret","کلید امضا (HMAC-SHA256)","password"]]]];
+function alBuild(){ALERT_FIELDS.forEach(function(g){$(g[0]).innerHTML=g[1].map(function(f){return '<label>'+esc(f[1])+'</label><input class="mono" id="al_'+g[0]+'_'+f[0]+'" type="'+f[2]+'">';}).join("");});}
+alBuild();
+function alVal(id){var e=$(id);return e?e.value:undefined;}
+function loadAlerts(){api("/api/alerts").then(function(o){var s=o.settings||{};
+  $("alOn").checked=!!s.enabled;$("alScore").value=s.min_score;$("alIran").checked=!!s.iran_only;
+  $("alQuiet").value=(s.quiet_hours||[]).join(",");
+  var ch=o.channels||{};
+  function put(id,v,isSecret){var e=$(id);if(!e)return;e.value=isSecret?(v?"••••••••":""):(v||"");}
+  put("al_alTg_token",ch.telegram&&ch.telegram.set,true);put("al_alTg_chat_id",ch.telegram&&ch.telegram.chat_id);
+  put("al_alTg_proxy",ch.telegram&&ch.telegram.proxy_set,true);
+  put("al_alBale_token",ch.bale&&ch.bale.set,true);put("al_alBale_chat_id",ch.bale&&ch.bale.chat_id);
+  put("al_alMail_host",ch.email&&ch.email.host);put("al_alMail_to",ch.email&&ch.email.to);
+  put("al_alMail_password",ch.email&&ch.email.set,true);
+  put("al_alHook_url",ch.webhook&&ch.webhook.url);put("al_alHook_secret",ch.webhook&&ch.webhook.secret_set,true);
+  $("alTgSt").textContent=ch.telegram&&ch.telegram.set?"تنظیم شده":"تنظیم نشده";
+  $("alBaleSt").textContent=ch.bale&&ch.bale.set?"تنظیم شده":"تنظیم نشده";
+  $("alMailSt").textContent=ch.email&&ch.email.set?"تنظیم شده":"تنظیم نشده";
+  $("alHookSt").textContent=ch.webhook&&ch.webhook.set?"تنظیم شده":"تنظیم نشده";
+  $("alRecent").innerHTML=o.recent.length?o.recent.map(function(r){return '<tr><td class="muted" style="white-space:nowrap">'+esc((r.sent_at||"").slice(0,16).replace("T"," "))+'</td><td class="mono">'+esc(r.opp_id)+'</td><td>'+esc(r.channel)+'</td><td>'+esc(r.kind==="confirmed"?"تأیید شد":"تازه")+'</td><td>'+(r.status==="sent"?'<span class="badge b-ok">ارسال</span>':'<span class="badge b-bad">خطا</span>')+'</td><td class="muted" style="max-width:320px;direction:ltr;font-size:11px">'+esc(r.error||"")+'</td></tr>';}).join(""):'<tr><td colspan="6" class="empty">هنوز هشداری فرستاده نشده است.</td></tr>';
+}).catch(fail);}
+window.alertsSave=function(){
+  var q=$("alQuiet").value.trim(),qh=q?q.split(/[,\s]+/).map(Number):null;
+  var b={enabled:$("alOn").checked,min_score:Number($("alScore").value),iran_only:$("alIran").checked,quiet_hours:qh&&qh.length===2?qh:null};
+  ALERT_FIELDS.forEach(function(g){g[1].forEach(function(f){var v=alVal("al_"+g[0]+"_"+f[0]);if(v!==undefined)b[g[0].replace("alTg","telegram_").replace("alBale","bale_").replace("alMail","smtp_").replace("alHook","webhook_")+f[0]]=v;});});
+  api("/api/alerts/settings",b).then(function(){toast("قواعد هشدار ذخیره شد");loadAlerts();}).catch(fail);};
+window.alertsTest=function(ch){toast("در حال ارسال پیام آزمایشی...");api("/api/alerts/test",{channel:ch}).then(function(r){toast(r.ok?"پیام آزمایشی ارسال شد":("خطا: "+(r.error||"")),!r.ok);}).catch(fail);};
+window.alertsRun=function(){api("/api/alerts/run",{}).then(function(r){toast(r.error?("خطا: "+r.error):(fa(r.sent)+" پیام ارسال شد"));loadAlerts();}).catch(fail);};
+
 /* settings */
 var F1=[["method","روش استخراج","select",[["auto","خودکار (وب، سپس API برای گروه‌ها و لینک‌های دعوت)"],["web","فقط وب (بدون حساب تلگرام)"],["api","فقط API (با حساب تلگرام)"]]],
  ["delay_s","فاصله بین دو درخواست (ثانیه)","number","کمتر از ۲ ثانیه احتمال محدودیت نرخ را بالا می‌برد."],["jitter_s","نوسان تصادفی فاصله (ثانیه)","number"],
@@ -368,7 +485,29 @@ function buildForm(id,fields){$(id).innerHTML=fields.map(function(f){var inp;
   return '<label>'+esc(f[1])+'</label>'+inp+(typeof f[3]==="string"?'<div class="hint">'+esc(f[3])+'</div>':'');}).join("");}
 buildForm("sform1",F1);buildForm("sform2",F2);
 function allKeys(){return F1.concat(F2).map(function(f){return [f[0],f[2]];}).concat([["api_id","text"],["api_hash","text"],["join_invites","checkbox"]]);}
-function loadSettings(){api("/api/settings").then(function(s){S.settings=s;allKeys().forEach(function(k){var el=$("s_"+k[0]);if(!el)return;if(k[1]==="checkbox")el.checked=!!s[k[0]];else el.value=s[k[0]]===null?"":s[k[0]];});}).catch(fail);tgStatus();}
+function loadSettings(){api("/api/settings").then(function(s){S.settings=s;allKeys().forEach(function(k){var el=$("s_"+k[0]);if(!el)return;if(k[1]==="checkbox")el.checked=!!s[k[0]];else el.value=s[k[0]]===null?"":s[k[0]];});}).catch(fail);tgStatus();loadLlm();}
+/* LLM */
+var LLM_STATE={ready:["آماده","b-ok"],region_blocked:["مسدود منطقه‌ای","b-bad"],bad_key:["کلید نامعتبر","b-bad"],quota:["سهمیه تمام","b-warn"],offline:["بدون پاسخ","b-warn"],error:["خطا","b-bad"]};
+var LLM_POLL=0;
+function llmRow(label,value){return '<label>'+esc(label)+'</label><div>'+value+'</div>';}
+function loadLlm(){api("/api/llm").then(function(o){
+  var lc=o.last_check||{},st=lc.state||"",sb=LLM_STATE[st]||["بررسی نشده",""];
+  var key=o.key_found?'<span class="badge b-ok">پیدا شد</span> <span class="muted mono">'+esc(o.key_env)+'</span>':'<span class="badge b-bad">نیست</span> <span class="muted mono">'+esc(o.key_env)+'</span>';
+  var acc=lc.account?'<span class="muted">بودجه روزانه $'+esc(lc.account.budget_usd===null?"—":lc.account.budget_usd)+' · سقف '+esc(lc.account.rpm===null?"—":lc.account.rpm)+' درخواست در دقیقه · مصرف امروز $'+esc(lc.account.spent_today===null?"—":lc.account.spent_today)+'</span>':'';
+  $("llmRows").innerHTML=llmRow("نقطه اتصال",'<span class="mono ltr">'+esc(o.base_url||"—")+'</span>')
+    +llmRow("مدل",'<span class="mono ltr">'+esc(o.model||"—")+'</span>'+(lc.model_listed===false?' <span class="badge b-warn">در فهرست سرویس نیست</span>':''))
+    +llmRow("کلید",key)
+    +llmRow("وضعیت",'<span class="badge '+sb[1]+'">'+esc(sb[0])+'</span>'+(acc?'<div>'+acc+'</div>':''))
+    +llmRow("خط لوله",o.enabled?'<span class="badge b-ok">روشن</span>':'<span class="badge">خاموش</span>');
+  $("llmOn").checked=!!o.enabled;
+  $("llmOn").disabled=!!o.running||(!o.enabled&&st!=="ready");
+  $("llmCheckBtn").disabled=!!o.running;
+  $("llmMsg").textContent=o.running?"بررسی در جریان است...":(lc.message||lc.reason||"برای دیدن وضعیت، «بررسی وضعیت» را بزنید.");
+  $("llmWhen").textContent=lc.checked_at?("آخرین بررسی: "+esc((lc.checked_at||"").slice(0,16).replace("T"," "))):"";
+  if(o.running||Date.now()<LLM_POLL)setTimeout(loadLlm,3000);else LLM_POLL=0;
+}).catch(fail);}
+window.llmCheckNow=function(){LLM_POLL=Date.now()+180000;$("llmCheckBtn").disabled=true;api("/api/llm/check",{}).then(function(){toast("بررسی مدل شروع شد");setTimeout(loadLlm,1200);}).catch(function(e){$("llmCheckBtn").disabled=false;fail(e);});};
+window.llmToggle=function(on){api("/api/llm/toggle",{enabled:on}).then(function(){toast(on?"مدل زبانی در خط لوله روشن شد":"مدل زبانی خاموش شد");loadLlm();}).catch(function(e){$("llmOn").checked=!on;fail(e);});};
 window.saveSettings=function(){var b={};allKeys().forEach(function(k){var el=$("s_"+k[0]);if(!el)return;b[k[0]]=k[1]==="checkbox"?el.checked:el.value;});
   api("/api/settings",b).then(function(){toast("تنظیمات ذخیره شد");loadSettings();}).catch(fail);};
 function tgStatus(){api("/api/tg/status").then(function(s){$("tgStatus").innerHTML=s.user?'<span class="badge b-ok">وارد شده</span> '+esc(s.user):(s.available?'<span class="badge b-warn">وارد نشده</span> برای خواندن گروه‌ها و لینک‌های دعوت وارد شوید.':'<span class="badge">غیرفعال</span> '+esc(s.reason));}).catch(fail);}

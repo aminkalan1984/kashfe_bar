@@ -45,6 +45,15 @@ sources:
   - {id: b2b_posts, name: "بازارهای B2B و آگهی بار (CSV)", tier: C, adapter: csv_posts, alpha0: 5, beta0: 5}
   - {id: tg_channels, name: "کانالهای اعلام بار (خروجی تلگرام)", tier: D, adapter: telegram_export, alpha0: 2, beta0: 8}
   - {id: news, name: "اخبار رسمی و اقتصادی (CSV)", tier: B, adapter: csv_posts, alpha0: 7, beta0: 3, item_kind: news}
+  - id: imidro
+    name: ایمیدرو — اطلاعیه‌های رسمی
+    tier: B
+    adapter: html_page
+    alpha0: 7
+    beta0: 3
+    online: true
+    item_kind: news          # فقط سیگنال تقاضای احتمالی، نه درخواست قطعی
+    urls: [https://imidro.gov.ir]
 
 dedup:
   simhash_max_hamming: 3
@@ -76,6 +85,19 @@ verification:
   min_history_days: 60       # پرچم «شماره تازه» فقط پس از ۶۰ روز کار سامانه فعال میشود
   sanctions_jaccard: 0.8
   restricted_destinations: []
+
+# ممیزی دسترسی منابع (بخش ۱۴-۵): نتیجه تعیین می‌کند هر منبع از کدام گره جمع‌آوری شود.
+audit:
+  registry: data/source_registry.yaml
+  user_agent: "FreightSignalBot/0.1 (+mailto:ops@example.com)"
+  timeout_s: 6              # هر نشانی بیش از این منتظر نمی‌ماند؛ بهره‌برداری خودکار سریع‌تر تمام می‌شود
+
+# زمان‌بندی تطبیقی بازدید بر پایه نرخ تغییر λ (بخش ۴-۱)
+schedule:
+  p: 0.05            # بیشترین احتمال یک تغییر دیده‌نشده بین دو بازدید
+  dt_min_s: 60       # کف ادب خزنده برای هر دامنه
+  dt_max_s: 86400    # هر منبع دست‌کم روزی یک بار
+  ewma_alpha: 0.5    # هموارسازی نرخ تغییر
 
 propensity:
   event_weights:
@@ -114,11 +136,19 @@ labeling:
   split_salt: freight-gold-v1   # تغییر آن همه اسناد را دوباره تقسیم میکند؛ بعد از شروع کار تغییر ندهید
 
 # استخراج با مدل زبانی (خاموش). هر سرور سازگار با OpenAI: vLLM، llama.cpp server، Ollama (/v1) یا API میزبانیشده.
+# استخراج با مدل زبانی. کلید فقط در متغیر محیطی می‌نماند؛ هرگز در فایل نوشته نمی‌شود.
+# وضعیت را با `python -m freightmvp llm-check` بیازمایید؛ فقط اگر نتیجه ready بود enabled را true کنید.
+# Coarena: OpenAI-compatible با نشانی https://coarena.ai/api/v1 و کلید coa_...
+# بهترین گزینه از فهرست آن سرویس: gemini-3-8-flash (JSON Schema اجباری، بینایی برای آگهی تصویری،
+# بافت ۱M، هزینه ۰٫۴۵/۲٫۲۵ دلار در هر ۱M توکن). ارزان‌ترین جایگزین: deepseek-v4-1-flash-1017.
+# هشدار حریم خصوصی: شرایط Coarena می‌گوید متن درخواست‌ها نگه داشته و ممکن است واگذار شود؛
+# آگهی‌های دارای شماره تماس را بدون پوشاندن شماره به سرویس بیرونی نفرستید.
 llm:
-  enabled: false
-  base_url: http://localhost:8000/v1
-  model: your-model-name
+  enabled: false                  # پس از ready شدن llm-check روی true بگذارید
+  base_url: https://coarena.ai/api/v1
+  model: gemini-3-8-flash
   api_key_env: LLM_API_KEY        # نام متغیر محیطی کلید؛ کلید را در فایل ننویسید
+  # ارزان‌ترین جایگزین اگر gemini در دسترس نبود: deepseek-v4-1-flash-1017
   json_mode: true                 # اگر سرور response_format را نمیشناسد، false کنید
   timeout_s: 60
   max_chars: 4000
@@ -135,6 +165,18 @@ regimes:
   - {name: "آتشبس پس از رفع محاصره", from: 2026-06-18}
   - {name: "محاصره دوباره", from: 2026-07-14}
   - {name: "محاصره و محدودیت دوباره تنگه", from: 2026-12-01, note: "عبور چند کشتی در روز"}
+
+# هشدار خودکار (بخش ۲۰-۱۰): پس از پردازش و هر ۵ دقیقه اجرا می‌شود.
+# کلیدهای ربات و رمز ایمیل در پایگاه داده نگه داشته می‌شوند و در رابط کاربری پوشانده می‌شوند.
+alerts:
+  enabled: false
+  min_score: 0.4
+  routes: [direct, human_review]     # audit_sample و legal_review هشدار نمی‌گیرند
+  iran_only: true
+  max_age_h: 72
+  max_per_round: 15
+  quiet_hours: null                  # مثلا [23, 7] به وقت تهران
+  retries: 3
 
 # ------------------------------------------------------------------ جمع‌آوری کانال‌های تلگرام
 # بیشتر تنظیمات از رابط کاربری (بخش «تنظیمات») تغییر می‌کند و در پایگاه داده ذخیره می‌شود؛
