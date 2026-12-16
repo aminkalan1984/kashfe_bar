@@ -36,6 +36,7 @@ import csv
 import datetime as dt
 import io
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -54,7 +55,15 @@ from .store import Store, utcnow
 
 def load_cfg(path: str) -> tuple[dict, Path]:
     p = Path(path).resolve()
-    return yaml.safe_load(p.read_text(encoding="utf-8")), p.parent
+    cfg = yaml.safe_load(p.read_text(encoding="utf-8"))
+    data_dir = os.environ.get("FREIGHT_DATA_DIR")
+    if data_dir:
+        d = Path(data_dir).resolve()
+        cfg["paths"]["db"] = str(d / "freight.db")
+        cfg["paths"]["raw_dir"] = str(d / "raw")
+        if "llm" in cfg:
+            cfg["llm"]["cache"] = str(d / "llm_cache.db")
+    return cfg, p.parent
 
 
 def _open(cfg: dict, root: Path) -> tuple[Store, Pipeline]:

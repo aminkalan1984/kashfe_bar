@@ -92,6 +92,23 @@ TG_STATUS_FA = {"new": "استخراج نشده", "running": "در حال است
                 "no_preview": "بدون پیش‌نمایش وب", "needs_api": "نیاز به ورود تلگرام", "needs_join": "نیاز به عضویت",
                 "not_found": "یافت نشد", "skipped": "قابل استخراج نیست", "error": "خطا", "cancelled": "لغو شد"}
 TG_KIND_FA = {"public": "عمومی", "invite": "لینک دعوت", "bot": "ربات", "invalid": "نامعتبر"}
+TG_ROLE_FA = {"primary": "کانال اصلی", "load_board": "تخته بار"}
+# Load-board channels publish rolling lists of loads or trucks for drivers. They are useful,
+# but they are not a shipper source, so they get their own label and rank below primary channels.
+_LOAD_BOARD_WORDS = ("اعلام بار", "اعلام بارگیری", "بارهای قابل حمل", "لودبورد", "لود برد", "لودبرد",
+                     "تخته بار", "load board", "loadboard", "available loads")
+
+
+def tg_channel_role(ch: dict) -> str:
+    """'load_board' for free ad boards, 'primary' for all other channels."""
+    text = " ".join(str(ch.get(k) or "") for k in ("name", "title", "category", "note", "description")).replace("\u200c", " ").lower()
+    return "load_board" if any(w in text for w in _LOAD_BOARD_WORDS) else "primary"
+
+
+def tg_channel_rank_key(ch: dict) -> tuple:
+    """Primary channels first, then load boards; inside a group: more freight ads first."""
+    return (0 if tg_channel_role(ch) == "primary" else 1, -(ch.get("n_freight") or 0),
+            ch.get("row_no") or 999999, ch.get("ch_id") or 0)
 TG_CLASS_FA = {"DEMAND_SHIPPER": "تقاضای صاحب بار", "DEMAND_BROKER": "تقاضا از واسطه",
                "SUPPLY_OR_OTHER": "عرضه ناوگان / سایر", "NON_FA": "غیرفارسی", None: ""}
 TG_MODE_FA = {"road": "جاده‌ای", "rail": "ریلی", "sea": "دریایی", "air": "هوایی", "multimodal": "چندوجهی"}

@@ -15,6 +15,8 @@ import json
 import statistics
 from pathlib import Path
 
+from .telegram import TG_ROLE_FA, tg_channel_rank_key, tg_channel_role
+
 
 def _ts(value):
     if not value:
@@ -68,7 +70,16 @@ def channel_stats(con, ch_ids=None, limit=None, window_h: int = 24) -> list[dict
                   latency_recent_min=_median(lat_recent),
                   recent_n=len(lat_recent),
                   last_post_at=last.isoformat(sep=" ", timespec="seconds") if last else None)
+        ch["role"] = tg_channel_role(ch)
+        ch["role_fa"] = TG_ROLE_FA.get(ch["role"], ch["role"])
         out.append(ch)
+    out.sort(key=tg_channel_rank_key)
+    for role in ("primary", "load_board"):
+        rank = 0
+        for ch in out:
+            if ch["role"] == role:
+                rank += 1
+                ch["rank"] = rank
     return out
 
 
@@ -96,11 +107,11 @@ def _pct(v, digits=1):
 
 
 def print_table(rows: list[dict]) -> None:
-    print(f"{'#':>4} {'channel':<28} {'status':<11} {'posts':>6} {'ads':>5} {'ad%':>6} "
+    print(f"{'role':<10} {'rank':>4} {'channel':<28} {'status':<11} {'posts':>6} {'ads':>5} {'ad%':>6} "
           f"{'lat_min':>8} {'last_post':<17}")
     for r in rows:
         name = (r["username"] or r["key"] or "")[:28]
-        print(f"{_fmt(r['row_no']):>4} {name:<28} {(r['status'] or ''):<11} {_fmt(r['posts']):>6} "
+        print(f"{(r.get('role') or ''):<10} {_fmt(r.get('rank')):>4} {name:<28} {(r['status'] or ''):<11} {_fmt(r['posts']):>6} "
               f"{_fmt(r['freight']):>5} {_pct(r['ad_rate']):>6} "
               f"{_fmt(r['latency_recent_min']):>8} {(r['last_post_at'] or '-')[:16]:<17}")
 
@@ -118,13 +129,14 @@ def write(rows: list[dict], path: str | Path, window_h: int = 24) -> dict:
             f"- نرخ آگهی: {_pct(res['ad_rate'])}\n"
             f"- میانه تأخیر کشف برای پست‌های {window_h} ساعت آخر: {lat} "
             f"({res['latency_n']} پست)\n\n"
-            "| # | کانال | وضعیت | پست | آگهی | نرخ آگهی | تأخیر میانه (دقیقه) | آخرین پست | نشانگر | خطا |\n"
-            "|---:|---|---|---:|---:|---:|---:|---|---|---|\n")
+            "ترتیب: اول کانال‌های اصلی، بعد کانال‌های تخته بار. در هر گروه، کانال با آگهی بار بیشتر بالاتر است.\n\n"
+            "| نوع | رتبه | # | کانال | وضعیت | پست | آگهی | نرخ آگهی | تأخیر میانه (دقیقه) | آخرین پست | نشانگر | خطا |\n"
+            "|---|---:|---:|---|---|---:|---:|---:|---:|---|---|---|\n")
     lines = []
     for r in rows:
         mark = f"hi={r['hi_mark'] or '-'} lo={r['lo_mark'] or '-'} {'کامل' if r['backfill_done'] else 'ناقص'}"
-        lines.append(f"| {_fmt(r['row_no'])} | @{r['username'] or r['key']} | {r['status'] or ''} | "
-                     f"{_fmt(r['posts'])} | {_fmt(r['freight'])} | {_pct(r['ad_rate'])} | "
+        lines.append(f"| {r.get('role_fa') or ''} | {_fmt(r.get('rank'))} | {_fmt(r['row_no'])} | @{r['username'] or r['key']} | "
+                     f"{r['status'] or ''} | {_fmt(r['posts'])} | {_fmt(r['freight'])} | {_pct(r['ad_rate'])} | "
                      f"{_fmt(r['latency_recent_min'], 1)} | {(r['last_post_at'] or '—')[:16]} | {mark} | "
                      f"{(r['last_error'] or '')[:60]} |")
     path.write_text(head + "\n".join(lines) + "\n", encoding="utf-8")

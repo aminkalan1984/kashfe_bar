@@ -1,0 +1,11 @@
+.git
+.venv
+__pycache__
+*.pyc
+.pytest_cache
+data/freight.db*
+data/tg.db*
+data/raw
+data/llm_cache.db
+out
+*.session

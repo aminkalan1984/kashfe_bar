@@ -1300,3 +1300,16 @@ def test_tg_archive_hook_and_report(tmp_path):
     res = tg_report.write(rows, out, window_h=100000)
     assert res["posts"] == 3 and res["freight"] == 1 and out.exists() and (tmp_path / "rep.json").exists()
     assert "@testbar" in out.read_text(encoding="utf-8")
+    assert r["role"] == "primary" and r["rank"] == 1 and r["role_fa"] == "کانال اصلی"
+
+
+def test_tg_channel_role_and_rank(tmp_path):
+    from freightmvp.telegram import tg_channel_rank_key, tg_channel_role
+    board = {"ch_id": 2, "row_no": 2, "name": "اعلام بار جاده‌ای", "category": "اعلام بار جاده‌ای", "n_freight": 0}
+    board2 = {"ch_id": 3, "row_no": 3, "name": "Loads USA", "category": "لودبورد آمریکا", "n_freight": 50}
+    primary = {"ch_id": 1, "row_no": 1, "name": "بارگستر", "category": "شرکت حمل و نقل", "n_freight": 55}
+    news = {"ch_id": 4, "row_no": 4, "name": "تین نیوز", "category": "خبری", "n_freight": 0}
+    assert tg_channel_role(board) == "load_board" and tg_channel_role(board2) == "load_board" and tg_channel_role(primary) == "primary"
+    assert tg_channel_role(news) == "primary"
+    order = sorted([board, board2, primary, news], key=tg_channel_rank_key)
+    assert [c["ch_id"] for c in order] == [1, 4, 3, 2]

@@ -23,7 +23,8 @@ from urllib.parse import parse_qs, urlparse
 
 from .extract import Gazetteer
 from .store import utcnow
-from .telegram import (TG_CLASS_FA, TG_KIND_FA, TG_STATUS_FA, TgRunner, tg_api_available, tg_channels, tg_connect,
+from .telegram import (TG_CLASS_FA, TG_KIND_FA, TG_ROLE_FA, TG_STATUS_FA, TgRunner, tg_api_available, tg_channel_rank_key,
+                       tg_channel_role, tg_channels, tg_connect,
                        tg_import_channels, tg_items_for_pipeline, tg_jalali_str, tg_make_classifier, tg_mark_ingested,
                        tg_now, tg_parse_date, tg_parse_link, tg_proxy_tuple, tg_public_settings, tg_read_channel_file,
                        tg_refresh_counts, tg_save_settings, tg_settings, tg_tehran)
@@ -524,7 +525,10 @@ class FreightApp:
                 c["last_post_fa"] = tg_jalali_str(c["last_post_at"], True)
                 c["last_update_fa"] = tg_jalali_str(c["last_update_at"], True)
                 c["first_post_fa"] = tg_jalali_str(c["first_post_at"])
+                c["role"] = tg_channel_role(c)
+                c["role_fa"] = TG_ROLE_FA.get(c["role"], c["role"])
                 out.append(c)
+            out.sort(key=tg_channel_rank_key)
             return out
         finally:
             con.close()
@@ -882,6 +886,20 @@ def make_app_server(app: FreightApp, host: str = "127.0.0.1", port: int = 8780,
             self._send(code, json.dumps(obj, ensure_ascii=False, default=str).encode("utf-8"), "application/json; charset=utf-8")
 
         def _guard(self, u) -> bool:
+            password = os.environ.get("APP_PASSWORD")
+            if password:
+                ok = False
+                h = self.headers.get("Authorization") or ""
+                if h.startswith("Basic "):
+                    try:
+                        user, _, given = base64.b64decode(h[6:]).decode("utf-8").partition(":")
+                        ok = user == "admin" and given == password
+                    except Exception:  # noqa: BLE001 - bad header means not authorised
+                        ok = False
+                if not ok:
+                    self._send(401, "login required".encode("utf-8"), "text/plain; charset=utf-8",
+                               {"WWW-Authenticate": 'Basic realm="kashfe-bar", charset="UTF-8"'})
+                    return False
             if not host_ok(self.headers.get("Host") or ""):
                 self._send(403, b"forbidden host", "text/plain")
                 return False
@@ -971,7 +989,10 @@ def run_app(cfg: dict, root: Path, host: str = "127.0.0.1", port: int = 8780, op
     url = f"http://{host}:{port}/"
     print(f"{APP_TITLE} -> {url}   (Ctrl+C to stop)")
     if host not in ("127.0.0.1", "localhost", "::1"):
-        print("warning: the app has no login; expose it only on a trusted network")
+        if os.environ.get("APP_PASSWORD"):
+            print("login is on: user 'admin' with the APP_PASSWORD value")
+        else:
+            print("warning: the app has no login; set APP_PASSWORD before publishing it")
     if open_browser:
         import webbrowser
         threading.Timer(1.0, lambda: webbrowser.open(url)).start()

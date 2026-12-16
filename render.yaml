@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: kashfe-bar
+    runtime: docker
+    plan: starter
+    healthCheckPath: /
+    envVars:
+      - key: PORT
+        value: 8780
+      - key: FREIGHT_DATA_DIR
+        value: /data
+      - key: APP_PASSWORD
+        sync: false
+      - key: LLM_API_KEY
+        sync: false
+    disk:
+      name: kashfe-data
+      mountPath: /data
+      sizeGB: 1
