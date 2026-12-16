@@ -163,6 +163,7 @@ llm:
     - gpt-6.3-astra
     - gpt-6.1-sol
     - gpt-6-astra
+  wire_api: responses             # JarvisAI فقط Responses API را قبول می‌کند (chat برای /chat/completions)
   api_key_env: LLM_API_KEY        # نام متغیر محیطی کلید؛ کلید را در فایل ننویسید
   json_mode: true                 # اگر سرور response_format را نمیشناسد، false کنید
   timeout_s: 60

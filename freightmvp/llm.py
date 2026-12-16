@@ -114,29 +114,84 @@ def llm_numbers(s: str) -> list:
 
 
 # ------------------------------------------------------------------ transport and cache
+def responses_text(j: dict) -> str | None:
+    """Text of an OpenAI Responses API reply."""
+    if j.get("output_text"):
+        return j["output_text"]
+    for item in j.get("output") or []:
+        if item.get("type") == "message":
+            for c in item.get("content") or []:
+                if c.get("type") in ("output_text", "text") and c.get("text") is not None:
+                    return c["text"]
+    return None
+
+
+def read_sse_text(r) -> str | None:
+    """Text from a streamed (SSE) chat-completions or responses reply."""
+    parts: list[str] = []
+    for raw in r.iter_lines(decode_unicode=True):
+        if not raw:
+            continue
+        line = raw.strip()
+        if not line.startswith("data:"):
+            continue
+        data = line[5:].strip()
+        if data == "[DONE]":
+            break
+        try:
+            j = json.loads(data)
+        except ValueError:
+            continue
+        if j.get("type") == "response.output_text.delta" and isinstance(j.get("delta"), str):
+            parts.append(j["delta"])
+            continue
+        if j.get("type") in ("response.completed", "response.failed", "error"):
+            if j.get("type") != "response.completed" and not parts:
+                raise RuntimeError(f"LLM stream error: {str(j)[:200]}")
+            continue
+        for ch in j.get("choices") or []:
+            delta = ch.get("delta") or {}
+            if isinstance(delta.get("content"), str):
+                parts.append(delta["content"])
+    return "".join(parts) if parts else None
+
+
 class OpenAICompatTransport:
     def __init__(self, base_url: str, model: str, api_key: str | None = None, timeout: float = 60,
-                 json_mode: bool = True, retries: int = 3):
-        self.url = base_url.rstrip("/") + "/chat/completions"
+                 json_mode: bool = True, retries: int = 3, wire_api: str = "chat"):
+        self.wire_api = (wire_api or "chat").lower()
+        self.url = base_url.rstrip("/") + ("/responses" if self.wire_api == "responses" else "/chat/completions")
         self.model, self.api_key, self.timeout, self.json_mode, self.retries = model, api_key, timeout, json_mode, retries
 
     def __call__(self, messages: list) -> str:
         import requests
-        body = {"model": self.model, "messages": messages, "temperature": 0}
-        if self.json_mode:
-            body["response_format"] = {"type": "json_object"}
+        if self.wire_api == "responses":
+            body = {"model": self.model, "input": messages, "stream": True}
+            if self.json_mode:
+                body["text"] = {"format": {"type": "json_object"}}
+        else:
+            body = {"model": self.model, "messages": messages, "temperature": 0}
+            if self.json_mode:
+                body["response_format"] = {"type": "json_object"}
         headers = {"Content-Type": "application/json"}
         if self.api_key:
             headers["Authorization"] = f"Bearer {self.api_key}"
         err = None
         for i in range(self.retries):
             try:
-                r = requests.post(self.url, json=body, headers=headers, timeout=self.timeout)
+                r = requests.post(self.url, json=body, headers=headers, timeout=self.timeout,
+                                  stream=self.wire_api == "responses")
             except requests.RequestException as e:
                 err = e
             else:
                 if r.status_code == 200:
-                    return r.json()["choices"][0]["message"]["content"]
+                    j = r.json()
+                    if self.wire_api == "responses":
+                        txt = read_sse_text(r)
+                        if txt is None:
+                            raise RuntimeError(f"responses reply had no text: {str(j)[:200]}")
+                        return txt
+                    return j["choices"][0]["message"]["content"]
                 err = RuntimeError(f"HTTP {r.status_code}: {r.text[:200]}")
                 if r.status_code not in (408, 429) and r.status_code < 500:
                     break
@@ -337,5 +392,5 @@ def build_extractor(cfg: dict, gaz, cache_path=None, transport=None) -> LLMExtra
             raise ValueError("llm.base_url is not set in config.yaml")
         transport = OpenAICompatTransport(cfg["base_url"], cfg.get("model", ""), os.environ.get(cfg.get("api_key_env", "LLM_API_KEY")),
                                           float(cfg.get("timeout_s", 60)), bool(cfg.get("json_mode", True)),
-                                          int(cfg.get("retries", 3)))
+                                          int(cfg.get("retries", 3)), str(cfg.get("wire_api") or "chat"))
     return LLMExtractor(cfg, gaz, transport, cache_path)

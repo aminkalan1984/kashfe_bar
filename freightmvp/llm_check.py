@@ -44,14 +44,27 @@ def fetch_usage(base: str, key: str, timeout: float = 20) -> dict | None:
         return None
 
 
-def probe(base: str, key: str, model: str, timeout: float = 45, text: str = PROBE_TEXT) -> tuple[int, str]:
-    """One real chat-completions call. Returns (status, body text)."""
-    body = {"model": model, "messages": [{"role": "user", "content": text}], "max_tokens": 16, "temperature": 0}
+def probe(base: str, key: str, model: str, timeout: float = 45, text: str = PROBE_TEXT,
+          wire_api: str = "chat") -> tuple[int, str]:
+    """One real model call (chat-completions or responses API). Returns (status, body text)."""
+    from .llm import read_sse_text
+    msgs = [{"role": "user", "content": text}]
+    is_resp = (wire_api or "chat").lower() == "responses"
+    if is_resp:
+        url, body = base.rstrip("/") + "/responses", {"model": model, "input": msgs, "max_output_tokens": 16, "stream": True}
+    else:
+        url, body = base.rstrip("/") + "/chat/completions", {"model": model, "messages": msgs, "max_tokens": 16, "temperature": 0}
     try:
-        r = requests.post(base.rstrip("/") + "/chat/completions", headers={**_hdr(key), "Content-Type": "application/json"},
-                          json=body, timeout=timeout)
+        r = requests.post(url, headers={**_hdr(key), "Content-Type": "application/json"},
+                          json=body, timeout=timeout, stream=is_resp)
     except requests.RequestException as e:
         return 0, f"{type(e).__name__}: {e}"
+    if r.status_code == 200 and is_resp:
+        try:
+            txt = read_sse_text(r)
+        except Exception as e:  # noqa: BLE001 - report any stream error as a failed probe
+            return 502, str(e)[:1000]
+        return 200, (txt if txt is not None else "")
     return r.status_code, r.text[:1000]
 
 
@@ -92,7 +105,7 @@ def check(cfg: dict, model: str | None = None, text: str = PROBE_TEXT) -> dict:
     if ms in (401, 403) and not models:
         # the catalogue is public on some providers; a closed list means the key was refused
         out["note"] = "the model list needed the key and was refused"
-    ps, pt = probe(base, key, model, text=text)
+    ps, pt = probe(base, key, model, text=text, wire_api=cfg.get("wire_api") or "chat")
     out["probe_status"] = ps
     out["probe_body"] = pt
     out["state"], out["reason"] = status_of(ps, pt)
@@ -138,7 +151,9 @@ def report(res: dict) -> str:
     if body and res["state"] != "ready":
         try:
             err = json.loads(body).get("error") or {}
-            L.append("message: " + (err.get("message") if isinstance(err, dict) else str(err)))
+            msg = (err.get("message") if isinstance(err, dict) else str(err)) or ""
+            if msg:
+                L.append("message: " + msg)
         except ValueError:
             L.append("body: " + body[:300])
     return "\n".join(L)
