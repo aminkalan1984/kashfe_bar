@@ -486,20 +486,48 @@ def cmd_tg_collect(cfg, root, a):
     from .telegram import tg_connect
     app = _tg_app(cfg, root)
     ids = None
-    if a.channels:
+    if a.channels or a.top:
         con = tg_connect(app.db_path)
-        want = [x.strip().lstrip("@").lower() for x in a.channels.split(",") if x.strip()]
-        rows = {r["key"]: r["ch_id"] for r in con.execute("SELECT key, ch_id FROM tg_channels")}
-        con.close()
-        missing = [w for w in want if w not in rows]
-        if missing:
-            sys.exit(f"not in the channel list: {', '.join(missing)} (add them with tg-import or in the app)")
-        ids = [rows[w] for w in want]
+        if a.top:
+            ids = [r["ch_id"] for r in con.execute(
+                "SELECT ch_id FROM tg_channels WHERE kind='public' AND COALESCE(username, '')<>''"
+                " ORDER BY COALESCE(row_no, 999999), ch_id LIMIT ?", (a.top,))]
+            con.close()
+            if not ids:
+                sys.exit("no public channel in the list; run `tg-import` first")
+        else:
+            want = [x.strip().lstrip("@").lower() for x in a.channels.split(",") if x.strip()]
+            rows = {r["key"]: r["ch_id"] for r in con.execute("SELECT key, ch_id FROM tg_channels")}
+            con.close()
+            missing = [w for w in want if w not in rows]
+            if missing:
+                sys.exit(f"not in the channel list: {', '.join(missing)} (add them with tg-import or in the app)")
+            ids = [rows[w] for w in want]
     app.jobs._log = lambda m: print(m, flush=True)
     app.jobs.state = {"running": True}
     app.jobs._run(a.mode, ids, a.method, "cli")
     if app.jobs.state.get("export"):
         print("excel:", app.export_dir / app.jobs.state["export"])
+
+
+def cmd_tg_report(cfg, root, a):
+    """Ad rate and discovery latency for each channel, measured from stored posts."""
+    from . import tg_report
+    from .telegram import tg_connect
+    app = _tg_app(cfg, root)
+    con = tg_connect(app.db_path)
+    rows = tg_report.channel_stats(con, limit=a.top, window_h=a.window)
+    con.close()
+    if not rows:
+        sys.exit("no channel in the list; run `tg-import --file data/channels.xlsx` first")
+    out = Path(a.out) if a.out else root / "out" / "tg" / f"channels-{dt.datetime.now():%Y%m%d-%H%M%S}.md"
+    res = tg_report.write(rows, out, window_h=a.window)
+    tg_report.print_table(rows)
+    rate = "—" if res["ad_rate"] is None else f"{res['ad_rate']:.1%}"
+    lat = "—" if res["latency_med_min"] is None else f"{res['latency_med_min']:.1f} min"
+    print(f"{res['channels']} channel(s), {res['posts']} posts, {res['freight']} freight ads, "
+          f"ad rate {rate}, median latency {lat} (last {a.window}h, {res['latency_n']} posts)")
+    print("report ->", out)
 
 
 def cmd_tg_export(cfg, root, a):
@@ -691,7 +719,10 @@ def main(argv=None):
     p = sub.add_parser("tg-import"); p.add_argument("--file", required=True)
     p = sub.add_parser("tg-collect"); p.add_argument("--mode", choices=["full", "update"], default="update")
     p.add_argument("--channels", help="comma separated usernames; default: all enabled")
+    p.add_argument("--top", type=int, help="first N public channels of the list (by row number)")
     p.add_argument("--method", choices=["auto", "web", "api"])
+    p = sub.add_parser("tg-report"); p.add_argument("--top", type=int); p.add_argument("--window", type=int, default=24)
+    p.add_argument("--out")
     p = sub.add_parser("source-audit"); p.add_argument("--node"); p.add_argument("--source", action="append")
     p.add_argument("--timeout", type=float, default=20.0)
     p = sub.add_parser("source-access"); p.add_argument("--node")
@@ -733,6 +764,7 @@ def main(argv=None):
      "import-codal-monthly": cmd_import_codal_monthly, "codal-monthly": cmd_codal_monthly, "label-split": cmd_label_split,
      "llm-try": cmd_llm_try, "import-shipments": cmd_import_shipments, "leadtime": cmd_leadtime, "review": cmd_review,
      "app": cmd_app, "tg-import": cmd_tg_import, "tg-collect": cmd_tg_collect, "tg-export": cmd_tg_export,
+     "tg-report": cmd_tg_report,
      "tg-login": cmd_tg_login, "tg-status": cmd_tg_status, "source-audit": cmd_source_audit,
      "source-access": cmd_source_access, "schedule": cmd_schedule, "crawl-due": cmd_crawl_due,
      "llm-check": cmd_llm_check, "alerts": cmd_alerts, "alerts-test": cmd_alerts_test,

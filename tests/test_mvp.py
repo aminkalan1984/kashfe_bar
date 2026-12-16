@@ -11,7 +11,7 @@ from pathlib import Path
 
 import yaml
 
-from freightmvp.classify import classify_post, classify_tender
+from freightmvp.classify import classify_post, classify_tender, is_international
 from freightmvp.dedup import field_similarity, hamming, simhash64
 from freightmvp.extract import Gazetteer, extract, merge_external_fields, validate_fields
 from freightmvp.normalize import find_dates, jalali_to_gregorian, normalize_text, raw_span
@@ -84,6 +84,50 @@ def test_classify():
                        ("نیازمند حمل ۵۰۰ تن پلی اتیلن از بندرعباس به مرسین", "DEMAND_SHIPPER")]:
         n, _ = normalize_text(text)
         assert classify_post(n, extract(n, None, g))["class"] == want
+    # Load-board layout: route plus wanted fleet, no demand verb. 'صاحب بار' only labels the shipper.
+    n, _ = normalize_text("بارگیری: 1404/05/13 | از: مشهد(خراسان رضوی) | به: بندرعباس(هرمزگان) |\n"
+                          "ناوگان: تریلی (کفی 12.20) | بار: ندارد | 👤 صاحب بار: جواد")
+    assert classify_post(n, extract(n, None, g))["class"] == "DEMAND_SHIPPER"
+    # Driver chatter that only mentions a shipper is not demand.
+    n, _ = normalize_text("وقتی تره بار برا تهران زدی و صاحب بار میگه زود بیا")
+    assert classify_post(n, extract(n, None, g))["class"] == "SUPPLY_OR_OTHER"
+
+    # A fleet catalogue lists the truck types a board accepts. 'ترانزیت چادری' or 'کانتینر بر'
+    # in that list must not make a domestic route look international.
+    n, _ = normalize_text("از: مشهد(خراسان رضوی)\nبه: بندرعباس(هرمزگان)\n"
+                          "ناوگان: تریلی (کفی 12.20 , ترانزیت چادری 12.20 , تیغه کانتینر بر , خودرو بر)\n"
+                          " , تک (مسقف , کفی)\n\nبار: ندارد | تناژ: 25")
+    f = extract(n, None, g)
+    assert is_international(n, f)[0] is False
+    n, _ = normalize_text("ترانزیت محموله از بندرعباس به مقصد گمرک بازرگان")
+    assert is_international(n, extract(n, None, g))[0] is True
+
+    # A container alone is not international evidence: it needs a port, border, customs or foreign place.
+    n, _ = normalize_text("از: دلیجان(مرکزی)\nبه: سلفچگان(قم)\nبار: کانتینر سایز 40 فوت خالی | تناژ: 0")
+    assert is_international(n, extract(n, None, g))[0] is False
+    n, _ = normalize_text("از: تهران به بندرعباس | بار: کانتینر 40 فوت")
+    assert is_international(n, extract(n, None, g))[0] is True
+    n, _ = normalize_text("از: تهران به مرسین | بار: کانتینر 40 فوت")
+    assert is_international(n, extract(n, None, g))[0] is True
+
+    # A border-crossing town counts as international evidence through location_countries().
+    from freightmvp.classify import location_countries
+    for text in ("آذرشهر  دوغارون  ناوگان: ترانزیت  1 دستگاه  تناژ:12تن",
+                 "تهران ← بازرگان بارگیر: وانت نوع وانت: نیسان"):
+        n, _ = normalize_text(text)
+        f = extract(n, None, g)
+        assert is_international(n, f, None)[0] is False
+        assert location_countries(f, g) == {"IR", "AF"} or location_countries(f, g) == {"IR", "TR"}
+        assert is_international(n, f, location_countries(f, g))[0] is True
+    # The Telegram classifier passes the location countries too.
+    n, _ = normalize_text("تهران ← بازرگان بارگیر: وانت")
+    assert json.loads(tg_make_classifier(g)(n, None)["fields"])["international"] is True
+    # An Iranian province name with a country name inside it stays domestic.
+    n, _ = normalize_text("از مبدا: استان آذربایجان شرقی - بستان آباد به مقصد: استان آذربایجان شرقی - تبریز")
+    f = extract(n, None, g)
+    assert "c_azerbaijan" not in [x["value"] for x in f["locations"]]
+    assert is_international(n, f, location_countries(f, g))[0] is False
+
     n, _ = normalize_text("مناقصه عمومی حمل دریایی کانتینری اوره")
     assert classify_tender(n, {})["class"] == "DEMAND_SHIPPER"
     n, _ = normalize_text("مناقصه خرید ۴ دستگاه سوییچ original مدل Switch-Cisco-C9200L")
@@ -1232,3 +1276,27 @@ def test_market_report_names_the_decision(tmp_path):
     assert "Alilnvest-Codal" in md and "codal-sync" in md
     assert "https://www.codal.ir" in md and "ConnectTimeout" in md
     assert "گزارش ماهانه باید روی گره داخل ایران" in md
+
+
+def test_tg_archive_hook_and_report(tmp_path):
+    from freightmvp import tg_report
+    con = tg_connect(tmp_path / "t.db")
+    fake = FakeTelegramWeb()
+    ch = fake.add("testbar", [1, 2, 3])
+    ch["posts"][3]["html"] = FREIGHT_TXT
+    tg_import_channels(con, [{"link": "@testbar", "name": "بار آزمایشی"}])
+    s = _tg_fast(con)
+    con.close()
+    pages = []
+    TgRunner(tmp_path / "t.db", s, tg_make_classifier(gaz()), log=lambda m: None, web_session=fake,
+             sleep=lambda x: None, archive=lambda url, html: pages.append((url, len(html)))).run("full", None, "web")
+    assert pages and all(u.startswith("https://t.me/s/testbar") for u, _ in pages) and all(n > 0 for _, n in pages)
+    con = tg_connect(tmp_path / "t.db")
+    rows = tg_report.channel_stats(con, window_h=100000)
+    r = [x for x in rows if x["username"] == "testbar"][0]
+    assert r["posts"] == 3 and r["freight"] == 1 and r["status"] == "ok"
+    assert abs(r["ad_rate"] - 1 / 3) < 1e-9 and r["latency_recent_min"] >= 0
+    out = tmp_path / "rep.md"
+    res = tg_report.write(rows, out, window_h=100000)
+    assert res["posts"] == 3 and res["freight"] == 1 and out.exists() and (tmp_path / "rep.json").exists()
+    assert "@testbar" in out.read_text(encoding="utf-8")

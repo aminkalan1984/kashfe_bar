@@ -33,7 +33,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from .classify import classify_post, is_international
+from .classify import classify_post, is_international, location_countries
 from .extract import extract, validate_fields
 from .normalize import fold, normalize_text
 
@@ -637,7 +637,7 @@ def tg_make_classifier(gaz):
         try:
             fields, _ = validate_fields(norm, idx, extract(norm, pub, gaz))
             c = classify_post(norm, fields, {})
-            intl, _why = is_international(norm, fields, None)
+            intl, _why = is_international(norm, fields, location_countries(fields, gaz))
         except Exception as e:  # a parser problem must never stop collection
             return {"klass": None, "class_conf": None, "fields": json.dumps({"error": str(e)[:200]})}
 
@@ -811,7 +811,7 @@ def _tg_since(settings) -> dt.date | None:
 
 
 def tg_collect_web(con, ch: dict, mode: str, settings: dict, client: TgWebClient, run_id: int | None,
-                   classify=None, progress=None) -> dict:
+                   classify=None, progress=None, archive=None) -> dict:
     user = ch["username"]
     if not client.robots_ok(f"/s/{user}"):
         raise TgError("robots.txt تلگرام اجازه دریافت این نشانی را نمی‌دهد")
@@ -821,8 +821,14 @@ def tg_collect_web(con, ch: dict, mode: str, settings: dict, client: TgWebClient
     max_pages = int(settings["max_pages_per_run"]) or None
 
     def fetch(before=None):
-        status, text = client.get(f"https://t.me/s/{user}" + (f"?before={before}" if before else ""))
+        url = f"https://t.me/s/{user}" + (f"?before={before}" if before else "")
+        status, text = client.get(url)
         st["pages"] += 1
+        if archive is not None:
+            try:
+                archive(url, text)
+            except Exception:
+                pass  # an archive fault must never stop collection
         if status == 404:
             raise TgNotFound("کانال پیدا نشد (404)")
         if status >= 400:
@@ -1130,10 +1136,11 @@ class TgRunner:
     """Runs one extraction job (sequential, cancellable). Use from a worker thread or the CLI."""
 
     def __init__(self, db_path, settings: dict, classify=None, log=print, progress=None, cancel=None,
-                 web_session=None, api_client_factory=None, ingest=None, sleep=time.sleep):
+                 web_session=None, api_client_factory=None, ingest=None, sleep=time.sleep, archive=None):
         self.db_path, self.s = db_path, settings
         self.classify, self.log, self.progress, self.cancel = classify, log, progress, cancel
         self.web_session, self.api_factory, self.ingest, self.sleep = web_session, api_client_factory, ingest, sleep
+        self.archive = archive
         self._loop = self._client = None
         self.api_error = None
 
@@ -1177,6 +1184,11 @@ class TgRunner:
         assert mode in ("full", "update")
         method = method or self.s["method"]
         con = tg_connect(self.db_path)
+        n_stale = con.execute("UPDATE tg_channels SET status='error',"
+                              " last_error='اجرای قبلی ناتمام ماند؛ دوباره اجرا کنید' WHERE status='running'").rowcount
+        con.commit()
+        if n_stale:
+            self.log(f"{n_stale} کانال از اجرای ناتمام قبلی به وضعیت خطا برگشت")
         chans = tg_channels(con, ch_ids, enabled_only=not ch_ids)
         run_id = con.execute("INSERT INTO tg_runs(mode, method, trigger, started_at, status, n_channels) VALUES(?,?,?,?,?,?)",
                              (mode, method, trigger, tg_now(), "running", len(chans))).lastrowid
@@ -1276,7 +1288,7 @@ class TgRunner:
             if self.progress:
                 self.progress(dict(tot, channel_pages=st["pages"], channel_new=st["new"]))
         if m == "web":
-            return tg_collect_web(con, ch, mode, self.s, web, run_id, self.classify, prog)
+            return tg_collect_web(con, ch, mode, self.s, web, run_id, self.classify, prog, self.archive)
         client = self._api()
         return self._loop.run_until_complete(
             tg_collect_api(client, con, ch, mode, self.s, run_id, self.classify, prog, self.cancel))

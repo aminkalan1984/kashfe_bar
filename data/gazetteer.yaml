@@ -34,6 +34,9 @@ locations:
   - {id: mirjaveh, names: [میرجاوه], type: border, country: IR, neighbor: PK, modes: [road, rail]}
   - {id: rimdan, names: [ریمدان], type: border, country: IR, neighbor: PK, modes: [road]}
   # ---- شهرهای ایران (مبدأ یا مقصد داخلی)
+  # Iranian provinces whose short name matches a country name must win over the country match.
+  - {id: east_azerbaijan, names: [آذربایجان شرقی], type: region, country: IR}
+  - {id: west_azerbaijan, names: [آذربایجان غربی], type: region, country: IR}
   - {id: tehran, names: [تهران, tehran], type: city, country: IR}
   - {id: isfahan, names: [اصفهان, isfahan], type: city, country: IR}
   - {id: tabriz, names: [تبریز, tabriz], type: city, country: IR}

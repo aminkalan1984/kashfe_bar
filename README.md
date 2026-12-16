@@ -242,6 +242,8 @@ python -m freightmvp app --open
 python -m freightmvp tg-import --file channels.xlsx
 python -m freightmvp tg-collect --mode full                      # همه کانال‌های فعال
 python -m freightmvp tg-collect --mode update --channels asanbar,bargostar
+python -m freightmvp tg-collect --mode update --top 30 --method web   # ۳۰ کانال اول فهرست
+python -m freightmvp tg-report --top 30                               # نرخ آگهی و تأخیر هر کانال
 python -m freightmvp tg-export --from 1405/09/01 --freight-only
 python -m freightmvp tg-status
 ```

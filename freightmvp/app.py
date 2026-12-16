@@ -115,7 +115,7 @@ class AppJobs:
                     ingest = None
             runner = TgRunner(app.db_path, s, classify, self._log, self._progress, self.cancel,
                               web_session=app.web_session, api_client_factory=app.api_factory, ingest=ingest,
-                              sleep=app.sleep)
+                              sleep=app.sleep, archive=app.archive_web)
             res = runner.run(mode, ch_ids or None, method, trigger)
             self.state.update(res)
             if pipe is not None and res.get("new"):
@@ -337,6 +337,14 @@ class FreightApp:
     def session_path(self, s: dict) -> Path:
         p = Path(s.get("session") or "data/tg_session")
         return p if p.is_absolute() else self.root / p
+
+    def archive_web(self, url: str, html: str) -> None:
+        """Write-once copy of every t.me page we parse (spec §4-4 and §20)."""
+        from .store import Store
+        if getattr(self, "_archive_store", None) is None:
+            self._archive_store = Store(self.db_path, self.raw_dir)
+        self._archive_store.save_snapshot("tg_web", url, html.encode("utf-8"),
+                                          content_type="text/html; charset=utf-8", ext="html")
 
     # ---------------------------------------------------------------- alerts
     def _alerts_tick(self) -> None:
