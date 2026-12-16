@@ -149,18 +149,21 @@ labeling:
 
 # استخراج با مدل زبانی (خاموش). هر سرور سازگار با OpenAI: vLLM، llama.cpp server، Ollama (/v1) یا API میزبانیشده.
 # استخراج با مدل زبانی. کلید فقط در متغیر محیطی می‌نماند؛ هرگز در فایل نوشته نمی‌شود.
-# وضعیت را با `python -m freightmvp llm-check` بیازمایید؛ فقط اگر نتیجه ready بود enabled را true کنید.
-# Coarena: OpenAI-compatible با نشانی https://coarena.ai/api/v1 و کلید coa_...
-# بهترین گزینه از فهرست آن سرویس: gemini-3-8-flash (JSON Schema اجباری، بینایی برای آگهی تصویری،
-# بافت ۱M، هزینه ۰٫۴۵/۲٫۲۵ دلار در هر ۱M توکن). ارزان‌ترین جایگزین: deepseek-v4-1-flash-1017.
-# هشدار حریم خصوصی: شرایط Coarena می‌گوید متن درخواست‌ها نگه داشته و ممکن است واگذار شود؛
-# آگهی‌های دارای شماره تماس را بدون پوشاندن شماره به سرویس بیرونی نفرستید.
+# JarvisAI: سرویس سازگار با OpenAI با نشانی https://jarvisai.to/v1.
+# کلید را در Secrets با نام LLM_API_KEY بگذارید و سپس اجرا کنید:
+#   python -m freightmvp llm-check
+# این دستور هر سه مدل candidates را آزمایش می‌کند، اولین مدل ready را در model می‌نویسد
+# و enabled را true می‌کند. اگر هیچ مدلی ready نبود، چیزی را روشن نمی‌کند.
+# هشدار حریم خصوصی: آگهی‌های دارای شماره تماس را بدون پوشاندن شماره به سرویس بیرونی نفرستید.
 llm:
-  enabled: false                  # پس از ready شدن llm-check روی true بگذارید
-  base_url: https://coarena.ai/api/v1
-  model: gemini-3-8-flash
+  enabled: false                  # llm-check بعد از ready شدن خودش true می‌کند
+  base_url: https://jarvisai.to/v1
+  model: gpt-6.3-astra            # llm-check مدل ready را اینجا می‌نویسد
+  candidates:                     # ترتیب آزمایش و ترجیح
+    - gpt-6.3-astra
+    - gpt-6.1-sol
+    - gpt-6-astra
   api_key_env: LLM_API_KEY        # نام متغیر محیطی کلید؛ کلید را در فایل ننویسید
-  # ارزان‌ترین جایگزین اگر gemini در دسترس نبود: deepseek-v4-1-flash-1017
   json_mode: true                 # اگر سرور response_format را نمیشناسد، false کنید
   timeout_s: 60
   max_chars: 4000

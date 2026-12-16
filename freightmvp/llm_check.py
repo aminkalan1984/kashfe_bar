@@ -100,6 +100,22 @@ def check(cfg: dict, model: str | None = None, text: str = PROBE_TEXT) -> dict:
     return out
 
 
+def candidates(cfg: dict) -> list[str]:
+    """Models to test, in preference order."""
+    out = [str(m) for m in (cfg.get("candidates") or []) if m]
+    if not out and cfg.get("model"):
+        out = [str(cfg["model"])]
+    return out
+
+
+def check_all(cfg: dict, models: list[str] | None = None, text: str = PROBE_TEXT) -> dict:
+    """Test every candidate model. Pick the first one that is ready, in preference order."""
+    models = models or candidates(cfg)
+    results = [check(cfg, m, text) for m in models]
+    pick = next((r for r in results if r["state"] == "ready"), None)
+    return {"results": results, "pick": pick, "has_key": bool(_key(cfg))}
+
+
 def report(res: dict) -> str:
     L = [f"endpoint: {res['base_url']}", f"model: {res['model']}",
          f"key: {'found in environment' if res['has_key'] else 'MISSING'}",

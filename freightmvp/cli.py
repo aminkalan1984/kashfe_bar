@@ -37,6 +37,7 @@ import datetime as dt
 import io
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -269,19 +270,59 @@ def _llm_msg(body: str) -> str:
         return (body or "")[:200]
 
 
+def _llm_config_set(path: str, model: str) -> None:
+    """Set llm.model and llm.enabled: true in config.yaml, keeping its comments."""
+    p = Path(path)
+    lines = p.read_text(encoding="utf-8").splitlines()
+    out, in_llm = [], False
+    for ln in lines:
+        if ln.startswith("llm:"):
+            in_llm = True
+            out.append(ln)
+            continue
+        if in_llm and ln and not ln[0].isspace() and not ln.startswith("#"):
+            in_llm = False
+        if in_llm and re.match(r"^  enabled:\s", ln):
+            ln = re.sub(r"^(  enabled:\s*)\S+", r"\1true", ln)
+        elif in_llm and re.match(r"^  model:\s", ln):
+            ln = re.sub(r"^(  model:\s*)\S+", lambda m: m.group(1) + model, ln)
+        out.append(ln)
+    p.write_text("\n".join(out) + "\n", encoding="utf-8")
+
+
 def cmd_llm_check(cfg, root, a):
-    res = llm_check.check(cfg.get("llm", {}), a.model, a.text)
+    """Test the model (or all llm.candidates), then switch the LLM on with the first ready one."""
+    if a.model:
+        res = llm_check.check(cfg.get("llm", {}), a.model, a.text)
+        batch = {"results": [res], "pick": res if res["state"] == "ready" else None}
+    else:
+        batch = llm_check.check_all(cfg.get("llm", {}), None, a.text)
+    pick = batch["pick"]
+    shown = pick or (batch["results"][0] if batch["results"] else {})
     store, _ = _open(cfg, root)
     store.set_meta("llm_last_check", json.dumps({
-        "base_url": res.get("base_url"), "model": res.get("model"), "has_key": res.get("has_key"),
-        "state": res.get("state"), "reason": res.get("reason"), "probe_status": res.get("probe_status"),
-        "models_status": res.get("models_status"), "model_listed": res.get("model_listed"),
-        "message": _llm_msg(res.get("probe_body") or ""), "checked_at": utcnow()}, ensure_ascii=False))
+        "base_url": shown.get("base_url"), "model": shown.get("model"), "has_key": shown.get("has_key"),
+        "state": shown.get("state"), "reason": shown.get("reason"), "probe_status": shown.get("probe_status"),
+        "models_status": shown.get("models_status"), "model_listed": shown.get("model_listed"),
+        "message": _llm_msg(shown.get("probe_body") or ""), "checked_at": utcnow()}, ensure_ascii=False))
+    if pick:
+        store.set_meta("llm_enabled", "1")
     store.close()
-    print(llm_check.report(res))
-    if res["state"] == "ready":
-        print("\nthe backend works; set llm.enabled: true in config.yaml to use it in the pipeline")
-    sys.exit(0 if res["state"] == "ready" else 2)
+    if not batch["results"]:
+        print("no model to test: set llm.model or llm.candidates in config.yaml")
+        sys.exit(2)
+    for r in batch["results"]:
+        print(llm_check.report(r))
+        print()
+    if pick:
+        if not a.model:
+            _llm_config_set(a.config, pick["model"])
+            print(f"LLM is ON with model {pick['model']}. config.yaml updated and llm_enabled set to 1.")
+        else:
+            print(f"model {pick['model']} works; run llm-check without --model to switch the LLM on")
+        sys.exit(0)
+    print("no tested model is ready; the LLM stays off")
+    sys.exit(2)
 
 
 def cmd_llm_try(cfg, root, a):
